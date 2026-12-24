@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="screen-orientation" content="landscape" />
+  <meta name="theme-color" content="#07090d" />
+  <title>Car Dashboard — SmartTube & Navigasi</title>
+  <style>
+    :root {
+      --s: 1;
+      --bg: #07090d;
+      --card: #12161e;
+      --card-border: rgba(255, 255, 255, 0.055);
+      --pill: #1f2633;
+      --pill-hover: #293243;
+      --orange: #ff8c3a;
+      --orange-bright: #ffa15c;
+      --orange-dim: rgba(255, 140, 58, 0.14);
+      --orange-glow: rgba(255, 140, 58, 0.35);
+      --brown-card: #2c2018;
+      --text: #f3f5f8;
+      --muted: #8b95a5;
+      --blue: #65b9ff;
+      --green: #3ddc84;
+      --radius: calc(20px * var(--s));
+      --gap: calc(11px * var(--s));
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) calc(74px * var(--s));
+      gap: var(--gap);
+      width: 100vw;
+      height: 100dvh;
+      height: 100vh;
+      padding:
+        max(calc(10px * var(--s)), env(safe-area-inset-top))
+        max(calc(10px * var(--s)), env(safe-area-inset-right))
+        max(calc(10px * var(--s)), env(safe-area-inset-bottom))
+        max(calc(10px * var(--s)), env(safe-area-inset-left));
+      background: radial-gradient(circle at 80% 0%, #10151e 0%, var(--bg) 52%);
+      overflow: hidden;
+    }
+
+    @supports (height: 100dvh) {
+      .app {
+        height: 100dvh;
+      }
+    }
+
+    /* Main Workspace (sentiasa landscape) */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--gap);
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .workspace.split {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    }
+
+    .workspace.map-fullscreen {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .workspace.map-fullscreen .views-host,
+    .workspace.map-fullscreen .nav-panel-card {
+      display: none !important;
+    }
+
+    .views-host {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .tab-view.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Shared Card Styles */
+    .card {
+      background: linear-gradient(180deg, #141922 0%, var(--card) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: calc(14px * var(--s)) calc(16px * var(--s));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(6px * var(--s));
+      font-size: calc(11px * var(--s));
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #c2c9d6;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .label-left {
+      display: flex;
+      align-items: center;
+      gap: calc(6px * var(--s));
+      min-width: 0;
+    }
+
+    .label-left svg {
+      width: calc(15px * var(--s));
+      height: calc(15px * var(--s));
+      flex-shrink: 0;
+    }
+
+    .icon-circle-btn {
+      width: calc(40px * var(--s));
+      height: calc(40px * var(--s));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #1b222f;
+      color: #e6ebf4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .icon-circle-btn svg {
+      width: calc(18px * var(--s));
+      height: calc(18px * var(--s));
+    }
+
+    .icon-circle-btn:active {
+      transform: scale(0.93);
+      background: var(--pill-hover);
+    }
+
+    .icon-circle-btn.orange-ring {
+      border: 2px solid var(--orange);
+      background: rgba(255, 140, 58, 0.1);
+      color: #fff;
+    }
+
+    .btn-small {
+      height: calc(34px * var(--s));
+      padding: 0 calc(12px * var(--s));
+      border-radius: calc(10px * var(--s));
+      border: none;
+      font-size: calc(12px * var(--s));
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(5px * var(--s));
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.12s;
+    }
+
+    .btn-small:active { transform: scale(0.96); }
+    .btn-primary { background: var(--orange); color: #0e1116; }
+    .btn-secondary { background: #273142; color: var(--text); }
+
+    /* ================= TAB 1: HOME ================= */
+    #view-home.active {
+      display: grid;
+      grid-template-rows: minmax(0, 1.07fr) minmax(0, 0.93fr);
+      gap: var(--gap);
+    }
+
+    .top-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
+      gap: var(--gap);
+      min-height: 0;
+    }
+
+    .bottom-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.72fr) minmax(0, 0.95fr);
+      gap: var(--gap);
+      min-height: 0;
+    }
+
+    .location-btn {
+      display: flex;
+      align-items: center;
+      gap: calc(4px * var(--s));
+      background: transparent;
+      border: none;
+      color: #aeb8c7;
+      font-size: calc(10.5px * var(--s));
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: calc(3px * var(--s)) calc(6px * var(--s));
+      border-radius: calc(8px * var(--s));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 55%;
+    }
+
+    .location-btn svg {
+      width: calc(12px * var(--s));
+      height: calc(12px * var(--s));
+      flex-shrink: 0;
+    }
+
+    .location-btn:active { background: var(--pill); }
+
+    .prayer-body {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: calc(14px * var(--s));
+      margin: calc(2px * var(--s)) 0;
+      min-height: 0;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: calc(84px * var(--s));
+      height: calc(84px * var(--s));
+      flex-shrink: 0;
+    }
+
+    .ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: #242b38; stroke-width: 7; }
+    .ring-fill {
+      fill: none;
+      stroke: var(--orange);
+      stroke-width: 7;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 6px var(--orange-glow));
+      transition: stroke-dashoffset 0.5s linear;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ring-time {
+      font-size: calc(14px * var(--s));
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .ring-sub {
+      font-size: calc(10px * var(--s));
+      color: var(--muted);
+      margin-top: calc(1px * var(--s));
+    }
+
+    .prayer-hero { min-width: 0; }
+
+    .prayer-name {
+      font-size: calc(30px * var(--s));
+      font-weight: 700;
+      color: var(--orange);
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prayer-time {
+      font-size: calc(34px * var(--s));
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sun-arc-wrap {
+      width: calc(110px * var(--s));
+      height: calc(64px * var(--s));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sun-arc-wrap svg { width: 100%; height: 100%; }
+
+    .prayer-timeline {
+      position: relative;
+      padding-top: calc(13px * var(--s));
+      flex-shrink: 0;
+    }
+
+    .timeline-track {
+      position: absolute;
+      top: calc(6px * var(--s));
+      left: 8.33%;
+      right: 8.33%;
+      height: max(2px, calc(3px * var(--s)));
+      background: #272f3d;
+      border-radius: 99px;
+    }
+
+    .timeline-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #ff7a1f, var(--orange-bright));
+      border-radius: 99px;
+      width: 0%;
+    }
+
+    .timeline-now {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: calc(9px * var(--s));
+      height: calc(9px * var(--s));
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 8px rgba(255,255,255,0.9), 0 0 14px var(--orange-glow);
+      z-index: 3;
+    }
+
+    .prayer-list {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: calc(2px * var(--s));
+      position: relative;
+      z-index: 2;
+    }
+
+    .prayer-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: calc(1px * var(--s));
+      min-width: 0;
+    }
+
+    .p-dot {
+      position: absolute;
+      top: calc(-10px * var(--s));
+      width: calc(9px * var(--s));
+      height: calc(9px * var(--s));
+      border-radius: 50%;
+      background: #3d4657;
+      border: 2px solid var(--card);
+    }
+
+    .prayer-item.passed .p-dot {
+      background: var(--orange);
+      box-shadow: 0 0 6px var(--orange-glow);
+    }
+
+    .prayer-item.next .p-dot {
+      width: calc(14px * var(--s));
+      height: calc(14px * var(--s));
+      top: calc(-12.5px * var(--s));
+      background: var(--card);
+      border: 2px solid var(--orange);
+      box-shadow: 0 0 0 2px rgba(255, 140, 58, 0.2);
+    }
+
+    .prayer-item.next .p-dot::after {
+      content: "";
+      position: absolute;
+      inset: max(1.5px, calc(2px * var(--s)));
+      border-radius: 50%;
+      background: var(--orange);
+    }
+
+    .p-name {
+      font-size: calc(11px * var(--s));
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: calc(2px * var(--s));
+      white-space: nowrap;
+    }
+
+    .p-time {
+      font-size: calc(11.5px * var(--s));
+      color: #d6dce6;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .prayer-item.next .p-name,
+    .prayer-item.next .p-time {
+      color: var(--orange);
+      font-weight: 700;
+    }
+
+    /* Clock & Weather Card */
+    .clock-card {
+      justify-content: center;
+      gap: calc(9px * var(--s));
+    }
+
+    .clock-top {
+      display: flex;
+      align-items: baseline;
+      gap: calc(9px * var(--s));
+      flex-wrap: nowrap;
+    }
+
+    .clock-time {
+      font-size: calc(48px * var(--s));
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-period {
+      font-size: calc(17px * var(--s));
+      color: #9ba5b4;
+      white-space: nowrap;
+    }
+
+    .date-stack {
+      display: flex;
+      flex-direction: column;
+      gap: calc(2px * var(--s));
+    }
+
+    .date-gregorian {
+      font-size: calc(15px * var(--s));
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .date-hijri {
+      font-size: calc(13px * var(--s));
+      color: #8f99a8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .weather-block {
+      display: flex;
+      flex-direction: column;
+      gap: calc(4px * var(--s));
+      margin-top: calc(2px * var(--s));
+      cursor: pointer;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      gap: calc(9px * var(--s));
+    }
+
+    .weather-icon {
+      width: calc(36px * var(--s));
+      height: calc(30px * var(--s));
+      flex-shrink: 0;
+    }
+
+    .weather-temp {
+      font-size: calc(24px * var(--s));
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .weather-desc {
+      font-size: calc(11.5px * var(--s));
+      color: #a4aebc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .weather-rain {
+      display: flex;
+      align-items: center;
+      gap: calc(6px * var(--s));
+      font-size: calc(11.5px * var(--s));
+      color: #b4becd;
+    }
+
+    .weather-rain svg {
+      width: calc(11px * var(--s));
+      height: calc(13px * var(--s));
+    }
+
+    /* Home Media Card */
+    .media-top {
+      display: flex;
+      align-items: center;
+      gap: calc(12px * var(--s));
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .media-art {
+      width: calc(54px * var(--s));
+      height: calc(54px * var(--s));
+      border-radius: calc(14px * var(--s));
+      background: #1b222e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: #5b667a;
+    }
+
+    .media-art svg { width: calc(22px * var(--s)); height: calc(22px * var(--s)); }
+    .media-art.active { border-color: rgba(255, 140, 58, 0.5); color: var(--orange); }
+
+    .media-info { min-width: 0; flex: 1; }
+
+    .media-title {
+      font-size: calc(19px * var(--s));
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .media-subtitle {
+      font-size: calc(12px * var(--s));
+      color: var(--muted);
+      margin-top: calc(2px * var(--s));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .media-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8px * var(--s));
+      margin-top: calc(6px * var(--s));
+    }
+
+    .media-apps {
+      display: flex;
+      align-items: center;
+      gap: calc(8px * var(--s));
+    }
+
+    .btn-app-badge {
+      height: calc(38px * var(--s));
+      min-width: calc(42px * var(--s));
+      padding: 0 calc(10px * var(--s));
+      border-radius: calc(12px * var(--s));
+      background: var(--pill);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: calc(13px * var(--s));
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-app-badge svg { width: calc(22px * var(--s)); height: calc(16px * var(--s)); }
+    .btn-app-badge:active { background: var(--pill-hover); transform: scale(0.95); }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: calc(6px * var(--s));
+    }
+
+    .btn-transport {
+      width: calc(40px * var(--s));
+      height: calc(40px * var(--s));
+      border-radius: calc(12px * var(--s));
+      border: none;
+      background: transparent;
+      color: #dbe2ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-transport svg { width: calc(21px * var(--s)); height: calc(21px * var(--s)); }
+    .btn-transport:active { background: var(--pill); }
+
+    .btn-play-main {
+      width: calc(52px * var(--s));
+      height: calc(52px * var(--s));
+      border-radius: 50%;
+      border: none;
+      background: var(--orange);
+      color: #0e1116;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 18px rgba(255, 140, 58, 0.35);
+      transition: transform 0.12s;
+    }
+
+    .btn-play-main svg { width: calc(21px * var(--s)); height: calc(21px * var(--s)); }
+    .btn-play-main:active { transform: scale(0.94); }
+
+    /* Speedometer */
+    .speed-card {
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .speed-card .label-row { width: 100%; justify-content: center; }
+
+    .gauge-wrap {
+      width: calc(148px * var(--s));
+      height: calc(92px * var(--s));
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-svg { width: 100%; height: 100%; overflow: visible; }
+
+    .speed-status {
+      font-size: calc(11.5px * var(--s));
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .speed-status.moving { color: var(--green); }
+    .speed-status.sim { color: var(--orange); }
+
+    /* Home SmartTube Search Card */
+    .st-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(12px * var(--s));
+    }
+
+    .st-mode-btn {
+      width: calc(36px * var(--s));
+      height: calc(36px * var(--s));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: var(--pill);
+      color: #c8d1df;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .st-mode-btn svg { width: calc(15px * var(--s)); height: calc(15px * var(--s)); }
+    .st-mode-btn.square { border-radius: calc(9px * var(--s)); width: calc(48px * var(--s)); height: calc(32px * var(--s)); }
+    .st-mode-btn.active { background: var(--orange); color: #111317; border-color: transparent; box-shadow: 0 4px 14px var(--orange-glow); }
+
+    .st-title {
+      font-size: calc(15.5px * var(--s));
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-sub {
+      font-size: calc(11.5px * var(--s));
+      color: var(--muted);
+      margin-top: calc(1px * var(--s));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-search-pill {
+      width: 100%;
+      height: calc(44px * var(--s));
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(180deg, #ff994d 0%, #f07e2d 100%);
+      color: #0e1116;
+      font-size: calc(15.5px * var(--s));
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(8px * var(--s));
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 140, 58, 0.3);
+      flex-shrink: 0;
+    }
+
+    .btn-search-pill svg { width: calc(18px * var(--s)); height: calc(18px * var(--s)); }
+    .btn-search-pill:active { transform: scale(0.97); }
+
+    /* ================= TAB 2: VIDEO (SMARTTUBE HUB) ================= */
+    .video-card {
+      height: 100%;
+      padding: calc(12px * var(--s)) calc(14px * var(--s));
+      gap: calc(9px * var(--s));
+      justify-content: flex-start;
+    }
+
+    .video-toolbar-wrap {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: calc(8px * var(--s));
+      flex-shrink: 0;
+    }
+
+    .video-toolbar-left {
+      display: flex;
+      flex-direction: column;
+      gap: calc(8px * var(--s));
+      min-width: 0;
+      flex: 1;
+    }
+
+    .video-icon-strip {
+      display: flex;
+      align-items: center;
+      gap: calc(7px * var(--s));
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .video-icon-strip::-webkit-scrollbar { display: none; }
+
+    .v-tool-btn {
+      width: calc(38px * var(--s));
+      height: calc(38px * var(--s));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: #1c222e;
+      color: #eef2f7;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .v-tool-btn svg { width: calc(17px * var(--s)); height: calc(17px * var(--s)); }
+    .v-tool-btn:active { transform: scale(0.93); background: var(--pill-hover); }
+    .v-tool-btn.active-outline { background: #2f2318; border: 2px solid var(--orange); color: #fff; }
+    .v-tool-btn.active-solid { background: var(--orange); border-color: transparent; color: #111317; box-shadow: 0 4px 12px var(--orange-glow); }
+
+    .video-chip-row {
+      display: flex;
+      align-items: center;
+      gap: calc(7px * var(--s));
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .video-chip-row::-webkit-scrollbar { display: none; }
+
+    .v-chip {
+      height: calc(33px * var(--s));
+      padding: 0 calc(13px * var(--s));
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: #1b222e;
+      color: #e6ebf3;
+      font-size: calc(12.5px * var(--s));
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: calc(6px * var(--s));
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .v-chip svg { width: calc(13px * var(--s)); height: calc(13px * var(--s)); }
+    .v-chip:active { background: var(--orange-dim); border-color: var(--orange); color: var(--orange); }
+
+    .video-toolbar-right {
+      display: flex;
+      flex-direction: column;
+      gap: calc(7px * var(--s));
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .video-stage {
+      flex: 1;
+      min-height: 0;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: calc(16px * var(--s));
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .st-hub-content {
+      flex: 1;
+      padding: calc(14px * var(--s));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: calc(10px * var(--s));
+      background: radial-gradient(circle at 50% 25%, #1a120d 0%, #050608 72%);
+      overflow-y: auto;
+    }
+
+    .st-hub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(6px * var(--s));
+      padding: calc(5px * var(--s)) calc(12px * var(--s));
+      border-radius: 999px;
+      background: rgba(255, 140, 58, 0.14);
+      border: 1px solid rgba(255, 140, 58, 0.3);
+      color: var(--orange);
+      font-size: calc(11px * var(--s));
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .st-hub-title { font-size: calc(20px * var(--s)); font-weight: 800; }
+    .st-hub-sub { max-width: calc(420px * var(--s)); font-size: calc(12px * var(--s)); line-height: 1.45; color: #a4aebc; }
+    .st-hub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(8px * var(--s)); }
+    .st-history-row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6px * var(--s)); }
+
+    .video-embed-frame { width: 100%; height: 100%; border: none; display: none; background: #000; }
+    .video-embed-frame.open { display: block; }
+
+    /* ================= TAB 3: LYRICS (MUSIC & RADIO) ================= */
+    .lyrics-card {
+      height: 100%;
+      background: linear-gradient(180deg, #0b0e14 0%, #090c11 100%);
+      padding: calc(16px * var(--s));
+    }
+
+    .lyrics-top-bar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+
+    .lyrics-center-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(18px * var(--s));
+      min-height: 0;
+      overflow-y: auto;
+      padding: calc(6px * var(--s)) 0;
+    }
+
+    .lyrics-heading { font-size: calc(23px * var(--s)); font-weight: 700; color: #aeb7c6; text-align: center; }
+
+    .picker-grid { display: flex; align-items: center; justify-content: center; gap: calc(14px * var(--s)); }
+
+    .picker-tile {
+      width: calc(108px * var(--s));
+      height: calc(108px * var(--s));
+      border-radius: calc(22px * var(--s));
+      background: linear-gradient(180deg, #1b2433 0%, #151c28 100%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(9px * var(--s));
+      cursor: pointer;
+    }
+
+    .picker-tile svg { width: calc(40px * var(--s)); height: calc(40px * var(--s)); }
+    .picker-tile:active { transform: scale(0.95); }
+    .picker-tile.active { border-color: var(--orange); background: linear-gradient(180deg, #28211b 0%, #1a1817 100%); }
+    .picker-tile span { font-size: calc(13.5px * var(--s)); font-weight: 700; }
+
+    .radio-panel { display: none; width: 100%; max-width: calc(400px * var(--s)); flex-direction: column; gap: calc(8px * var(--s)); }
+    .radio-panel.open { display: flex; }
+
+    .station-row {
+      background: #161d29;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: calc(12px * var(--s));
+      padding: calc(8px * var(--s)) calc(12px * var(--s));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8px * var(--s));
+      cursor: pointer;
+    }
+
+    .station-row.active { border-color: var(--orange); background: var(--brown-card); }
+
+    .lyrics-bottom-bar { display: flex; align-items: center; justify-content: center; padding-top: calc(4px * var(--s)); flex-shrink: 0; }
+
+    .btn-play-large {
+      width: calc(58px * var(--s));
+      height: calc(58px * var(--s));
+      border-radius: 50%;
+      border: none;
+      background: var(--orange);
+      color: #0e1116;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 140, 58, 0.35);
+    }
+
+    .btn-play-large svg { width: calc(22px * var(--s)); height: calc(22px * var(--s)); }
+    .btn-play-large:active { transform: scale(0.94); }
+
+    /* ================= SHARED RIGHT COLUMN (LYRICS & VIDEO) ================= */
+    .split-right-col {
+      display: none;
+      flex-direction: column;
+      gap: var(--gap);
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .split-right-col.show { display: flex; }
+
+    .nav-panel-card {
+      padding: calc(12px * var(--s)) calc(14px * var(--s));
+      gap: calc(8px * var(--s));
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-where-btn {
+      width: 100%;
+      height: calc(44px * var(--s));
+      border-radius: calc(15px * var(--s));
+      border: none;
+      background: linear-gradient(180deg, #ff994d 0%, #f5812f 100%);
+      color: #0e1116;
+      font-size: calc(16px * var(--s));
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(8px * var(--s));
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(255, 140, 58, 0.25);
+    }
+
+    .nav-where-btn svg { width: calc(17px * var(--s)); height: calc(17px * var(--s)); }
+    .nav-where-btn:active { transform: scale(0.98); }
+
+    .nav-headhome-btn {
+      width: 100%;
+      height: calc(38px * var(--s));
+      border-radius: calc(13px * var(--s));
+      border: 1px solid rgba(255, 140, 58, 0.14);
+      background: linear-gradient(180deg, #2d2018 0%, #241913 100%);
+      color: #ff9f5a;
+      font-size: calc(14.5px * var(--s));
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 calc(14px * var(--s));
+      gap: calc(8px * var(--s));
+      cursor: pointer;
+    }
+
+    .nav-headhome-btn svg { width: calc(15px * var(--s)); height: calc(15px * var(--s)); }
+
+    .nav-bottom-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: calc(8px * var(--s));
+      align-items: center;
+    }
+
+    .nav-mini-btn {
+      height: calc(40px * var(--s));
+      border-radius: calc(13px * var(--s));
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: #1b222e;
+      color: #edf2f8;
+      font-size: calc(13.5px * var(--s));
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(6px * var(--s));
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-mini-btn svg { width: calc(14px * var(--s)); height: calc(14px * var(--s)); }
+
+    .nav-arrow-btn {
+      width: calc(40px * var(--s));
+      height: calc(40px * var(--s));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: #1e2634;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nav-arrow-btn svg { width: calc(17px * var(--s)); height: calc(17px * var(--s)); }
+
+    /* Kokpit Mini Map */
+    .map-card {
+      flex: 1;
+      min-height: 0;
+      padding: 0;
+      position: relative;
+      background: #101622;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .map-card:active { cursor: grabbing; }
+
+    .map-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-color: #161d2b;
+      background-image:
+        linear-gradient(rgba(120, 145, 190, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 145, 190, 0.14) 1px, transparent 1px),
+        linear-gradient(125deg, transparent 42%, rgba(92, 118, 165, 0.25) 42.5%, rgba(92, 118, 165, 0.25) 44.5%, transparent 45%),
+        linear-gradient(35deg, transparent 58%, rgba(92, 118, 165, 0.2) 58.4%, rgba(92, 118, 165, 0.2) 60%, transparent 60.4%);
+      background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+    }
+
+    .map-tiles-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      filter: invert(92%) hue-rotate(188deg) saturate(55%) brightness(88%) contrast(95%);
+    }
+
+    .map-tile { position: absolute; width: 256px; height: 256px; user-select: none; -webkit-user-drag: none; opacity: 0.92; }
+
+    .map-car-marker {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 6;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65));
+    }
+
+    .map-car-marker svg { width: calc(32px * var(--s)); height: calc(32px * var(--s)); }
+
+    .map-controls-top {
+      position: absolute;
+      top: calc(10px * var(--s));
+      left: calc(10px * var(--s));
+      right: calc(10px * var(--s));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .map-top-left-group { display: flex; flex-direction: column; gap: calc(7px * var(--s)); pointer-events: none; }
+    .map-btn-row { display: flex; gap: calc(6px * var(--s)); pointer-events: auto; }
+
+    .map-float-btn {
+      width: calc(36px * var(--s));
+      height: calc(36px * var(--s));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(18, 24, 34, 0.88);
+      backdrop-filter: blur(6px);
+      color: #f3f5f8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(17px * var(--s));
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .map-float-btn svg { width: calc(15px * var(--s)); height: calc(15px * var(--s)); }
+
+    .map-badge-label {
+      align-self: flex-start;
+      background: rgba(16, 22, 31, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #dbe3f0;
+      padding: calc(3px * var(--s)) calc(10px * var(--s));
+      border-radius: 999px;
+      font-size: calc(11.5px * var(--s));
+      font-weight: 600;
+    }
+
+    .map-zoom-col { display: flex; flex-direction: column; gap: calc(7px * var(--s)); pointer-events: auto; }
+
+    .map-bottom-bar {
+      position: absolute;
+      left: calc(10px * var(--s));
+      right: calc(10px * var(--s));
+      bottom: calc(10px * var(--s));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .map-bottom-left { display: flex; flex-direction: column; gap: calc(4px * var(--s)); align-items: flex-start; }
+
+    .map-follow-btn {
+      pointer-events: auto;
+      height: calc(34px * var(--s));
+      padding: 0 calc(12px * var(--s));
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 20, 29, 0.9);
+      color: #fff;
+      font-size: calc(12.5px * var(--s));
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: calc(6px * var(--s));
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .map-follow-btn svg { width: calc(13px * var(--s)); height: calc(13px * var(--s)); }
+    .map-follow-btn.active { border-color: rgba(255, 140, 58, 0.55); color: #ffd7b5; }
+    .map-attr { font-size: calc(9.5px * var(--s)); color: rgba(226, 232, 240, 0.72); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+    .map-speed-pill {
+      min-width: calc(56px * var(--s));
+      padding: calc(6px * var(--s)) calc(9px * var(--s));
+      border-radius: calc(13px * var(--s));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 20, 29, 0.9);
+      text-align: center;
+      line-height: 1.05;
+    }
+
+    .map-speed-num { font-size: calc(19px * var(--s)); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .map-speed-unit { font-size: calc(10px * var(--s)); color: #aeb8c7; }
+
+    /* ================= TAB 4: NEARBY ================= */
+    #view-nearby.active {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--gap);
+    }
+
+    .nearby-card {
+      padding: calc(14px * var(--s)) calc(16px * var(--s));
+      gap: calc(9px * var(--s));
+      justify-content: flex-start;
+    }
+
+    .nearby-header { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--s)); flex-shrink: 0; }
+
+    .nearby-list {
+      display: flex;
+      flex-direction: column;
+      gap: calc(8px * var(--s));
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .nearby-list::-webkit-scrollbar { display: none; }
+
+    .poi-row {
+      width: 100%;
+      background: #1b222e;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: calc(14px * var(--s));
+      padding: calc(11px * var(--s)) calc(13px * var(--s));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(10px * var(--s));
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .poi-row:active { transform: scale(0.985); }
+    .poi-row.top-hit { background: linear-gradient(90deg, #2d2119 0%, #241b16 100%); border-color: rgba(255, 140, 58, 0.18); }
+
+    .poi-info { min-width: 0; flex: 1; }
+    .poi-name { font-size: calc(14.5px * var(--s)); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .poi-meta { font-size: calc(11.5px * var(--s)); color: #a7b1c1; margin-top: calc(2px * var(--s)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .poi-arrow { width: calc(19px * var(--s)); height: calc(19px * var(--s)); flex-shrink: 0; color: #9ba7b8; }
+    .poi-row.top-hit .poi-arrow { color: var(--orange); }
+
+    .setel-card {
+      width: 100%;
+      background: linear-gradient(90deg, #2a1e17 0%, #211813 100%);
+      border: 1px solid rgba(255, 140, 58, 0.25);
+      border-radius: calc(14px * var(--s));
+      padding: calc(10px * var(--s)) calc(13px * var(--s));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(10px * var(--s));
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .nearby-footer { font-size: calc(10.5px * var(--s)); color: #7c8799; flex-shrink: 0; }
+
+    /* ================= RIGHT SIDEBAR ================= */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(4px * var(--s)) 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .side-top-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(9px * var(--s));
+      width: 100%;
+    }
+
+    .side-mic {
+      width: calc(48px * var(--s));
+      height: calc(48px * var(--s));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 140, 58, 0.2);
+      background: #221b17;
+      color: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .side-mic svg { width: calc(21px * var(--s)); height: calc(21px * var(--s)); }
+    .side-mic:active { transform: scale(0.94); }
+
+    .nav-btn {
+      width: calc(62px * var(--s));
+      padding: calc(8px * var(--s)) calc(3px * var(--s));
+      border-radius: calc(14px * var(--s));
+      border: none;
+      background: transparent;
+      color: #d4dce8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(4px * var(--s));
+      cursor: pointer;
+      font-size: calc(11px * var(--s));
+      font-weight: 600;
+    }
+
+    .nav-btn:active { background: #19202b; }
+    .nav-btn.active { background: var(--orange-dim); color: var(--orange); }
+    .nav-btn svg { width: calc(21px * var(--s)); height: calc(21px * var(--s)); }
+
+    .side-car {
+      width: calc(50px * var(--s));
+      height: calc(42px * var(--s));
+      border-radius: calc(12px * var(--s));
+      border: 1px solid var(--card-border);
+      background: #19202c;
+      color: #eef2f7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .side-car svg { width: calc(21px * var(--s)); height: calc(21px * var(--s)); }
+
+    /* ================= MODALS & TOAST ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 9, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(14px * var(--s));
+      z-index: 120;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(calc(580px * var(--s)), 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #141923;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: calc(22px * var(--s));
+      padding: calc(16px * var(--s));
+      display: flex;
+      flex-direction: column;
+      gap: calc(11px * var(--s));
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-title { font-size: calc(17px * var(--s)); font-weight: 700; }
+    .modal-close { width: calc(34px * var(--s)); height: calc(34px * var(--s)); border-radius: calc(10px * var(--s)); border: none; background: var(--pill); color: var(--text); font-size: calc(18px * var(--s)); cursor: pointer; }
+
+    .section-label { font-size: calc(10.5px * var(--s)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: calc(5px * var(--s)); }
+
+    .app-row {
+      background: #1a212e;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: calc(14px * var(--s));
+      padding: calc(10px * var(--s)) calc(12px * var(--s));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8px * var(--s));
+      flex-wrap: wrap;
+    }
+
+    .app-row-info { min-width: 120px; flex: 1; }
+    .app-row-name { font-size: calc(13.5px * var(--s)); font-weight: 700; }
+    .app-row-sub { font-size: calc(11px * var(--s)); color: var(--muted); margin-top: 2px; word-break: break-all; }
+    .btn-group { display: flex; gap: calc(7px * var(--s)); flex-wrap: wrap; }
+
+    .field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(7px * var(--s)); }
+    .field { display: flex; flex-direction: column; gap: calc(3px * var(--s)); }
+    .field label { font-size: calc(10.5px * var(--s)); color: var(--muted); font-weight: 600; }
+
+    input, select {
+      width: 100%;
+      height: calc(38px * var(--s));
+      border-radius: calc(10px * var(--s));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #0d1118;
+      color: var(--text);
+      padding: 0 calc(10px * var(--s));
+      font-size: calc(13px * var(--s));
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--orange); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: calc(7px * var(--s)); }
+    .chip { padding: calc(7px * var(--s)) calc(12px * var(--s)); border-radius: 999px; background: var(--pill); color: #dce2ed; border: 1px solid rgba(255, 255, 255, 0.05); font-size: calc(12px * var(--s)); font-weight: 600; cursor: pointer; }
+
+    .note-box {
+      font-size: calc(11px * var(--s));
+      line-height: 1.45;
+      color: #aeb7c6;
+      background: rgba(255, 140, 58, 0.08);
+      border: 1px solid rgba(255, 140, 58, 0.22);
+      border-radius: calc(10px * var(--s));
+      padding: calc(8px * var(--s)) calc(10px * var(--s));
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(16px * var(--s));
+      transform: translateX(-50%) translateY(90px);
+      background: #1b2230;
+      border: 1px solid rgba(255, 140, 58, 0.45);
+      color: var(--text);
+      padding: calc(10px * var(--s)) calc(14px * var(--s));
+      border-radius: calc(14px * var(--s));
+      display: flex;
+      align-items: center;
+      gap: calc(10px * var(--s));
+      font-size: calc(12.5px * var(--s));
+      box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      max-width: min(92vw, 520px);
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+    .toast a { color: #0e1116; background: var(--orange); text-decoration: none; font-weight: 700; font-size: calc(11.5px * var(--s)); padding: calc(6px * var(--s)) calc(10px * var(--s)); border-radius: calc(9px * var(--s)); white-space: nowrap; }
+
+    /* Notis kecil jika dibuka dalam pelayar potret biasa */
+    .portrait-notice {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 140, 58, 0.96);
+      color: #0e1116;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      z-index: 250;
+      display: none;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    .portrait-notice.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="portrait-notice" id="portraitNotice">Pusingkan skrin ke mod Landscape untuk paparan penuh IHU</div>
+
+  <div class="app">
+    <div class="workspace" id="workspace">
+      <div class="views-host">
+
+        <!-- ================= TAB 1: HOME ================= -->
+        <section class="tab-view active" id="view-home">
+          <div class="top-row">
+            <article class="card">
+              <div class="label-row">
+                <div class="label-left">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L14 5H10L12 2Z" fill="#ff8c3a"/>
+                    <path d="M6 10C6 6.8 8.7 4.8 12 4.8C15.3 4.8 18 6.8 18 10V11H6V10Z" fill="#ff8c3a"/>
+                    <path d="M4 12H20V21H15V17C15 15.3 13.7 14 12 14C10.3 14 9 15.3 9 17V21H4V12Z" fill="#ff8c3a"/>
+                  </svg>
+                  <span>NEXT PRAYER</span>
+                </div>
+                <button class="location-btn" id="openLocationBtn" type="button">
+                  <svg viewBox="0 0 24 24" fill="#c7d0dd"><path d="M21 3L3 10.5L10.5 13.5L13.5 21L21 3Z"/></svg>
+                  <span id="locationLabel">HULU LANGAT</span>
+                </button>
+              </div>
+
+              <div class="prayer-body">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 100 100">
+                    <circle class="ring-track" cx="50" cy="50" r="41"></circle>
+                    <circle class="ring-fill" id="prayerRing" cx="50" cy="50" r="41" stroke-dasharray="257.61" stroke-dashoffset="120"></circle>
+                  </svg>
+                  <div class="ring-center">
+                    <div class="ring-time" id="countdownText">0:00:00</div>
+                    <div class="ring-sub">left</div>
+                  </div>
+                </div>
+
+                <div class="prayer-hero">
+                  <div class="prayer-name" id="nextPrayerName">Maghrib</div>
+                  <div class="prayer-time" id="nextPrayerTime">7:13</div>
+                </div>
+
+                <div class="sun-arc-wrap">
+                  <svg viewBox="0 0 120 68">
+                    <defs>
+                      <linearGradient id="arcFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#ff994d" stop-opacity="0.16"/>
+                        <stop offset="100%" stop-color="#ff994d" stop-opacity="0.01"/>
+                      </linearGradient>
+                      <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#ffe599" stop-opacity="1"/>
+                        <stop offset="45%" stop-color="#ffaa40" stop-opacity="0.9"/>
+                        <stop offset="100%" stop-color="#ff8c3a" stop-opacity="0"/>
+                      </radialGradient>
+                    </defs>
+                    <path d="M 12 58 Q 60 -28 108 58 Z" fill="url(#arcFill)"/>
+                    <path d="M 12 58 Q 60 -28 108 58" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" stroke-dasharray="2.5 3.5"/>
+                    <circle id="sunGlowCircle" cx="98" cy="42" r="13" fill="url(#sunGlow)"/>
+                    <circle id="sunDot" cx="98" cy="42" r="5" fill="#ffd27d"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="prayer-timeline">
+                <div class="timeline-track">
+                  <div class="timeline-fill" id="timelineFill"></div>
+                  <div class="timeline-now" id="timelineNow"></div>
+                </div>
+                <div class="prayer-list" id="prayerList"></div>
+              </div>
+            </article>
+
+            <article class="card clock-card">
+              <div class="clock-top">
+                <div class="clock-time" id="clockTime">6:01</div>
+                <div class="clock-period" id="clockPeriod">afternoon</div>
+              </div>
+              <div class="date-stack">
+                <div class="date-gregorian" id="dateGregorian">Thursday, 24 Dec 2026</div>
+                <div class="date-hijri" id="dateHijri">14 Rejab 1448H</div>
+              </div>
+              <div class="weather-block" id="weatherBlock" title="Ketik untuk kemas kini cuaca">
+                <div class="weather-main">
+                  <svg class="weather-icon" viewBox="0 0 48 36" fill="none">
+                    <path d="M10 6L6 20M18 6L13 24M26 6L21 26M34 6L29 24M41 10L38 20" stroke="#75c5ff" stroke-width="3.2" stroke-linecap="round"/>
+                  </svg>
+                  <div style="display:flex;align-items:baseline;gap:calc(7px * var(--s));min-width:0;flex-wrap:wrap;">
+                    <span class="weather-temp" id="weatherTemp">29°</span>
+                    <span class="weather-desc" id="weatherDesc">Drizzle · feels 36°</span>
+                  </div>
+                </div>
+                <div class="weather-rain">
+                  <svg viewBox="0 0 16 20" fill="#65b9ff"><path d="M8 1C8 1 2 8.2 2 12.6C2 16 4.7 19 8 19C11.3 19 14 16 14 12.6C14 8.2 8 1 8 1Z"/></svg>
+                  <span id="weatherRain">Rain 99% · 6 h</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="bottom-row">
+            <article class="card">
+              <div class="media-top" id="mediaOpenBtn">
+                <div class="media-art" id="mediaArt">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17C6 19.21 7.79 21 10 21C12.21 21 14 19.21 14 17V7H18V3H12Z"/></svg>
+                </div>
+                <div class="media-info">
+                  <div class="media-title" id="mediaTitle">SmartTube</div>
+                  <div class="media-subtitle" id="mediaSubtitle">Played last · tap play</div>
+                </div>
+              </div>
+
+              <div class="media-controls">
+                <div class="media-apps">
+                  <button class="btn-app-badge" id="btnSmartTubeBadge" type="button" title="Buka SmartTube">
+                    <svg viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="5.5" fill="#e52d27"/><path d="M11.5 6L18.5 10L11.5 14V6Z" fill="#fff"/></svg>
+                  </button>
+                  <button class="btn-app-badge" id="btnMoreApps" type="button" title="Apps & APK">+2</button>
+                </div>
+                <div class="transport-group">
+                  <button class="btn-transport" id="btnPrev" type="button" title="Sebelumnya">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6H8V18H6V6ZM9.5 12L18 18V6L9.5 12Z"/></svg>
+                  </button>
+                  <button class="btn-play-main" id="btnPlay" type="button" title="Main / Buka SmartTube">
+                    <svg viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.5V18.5L18.5 12L8 5.5Z"/></svg>
+                  </button>
+                  <button class="btn-transport" id="btnNext" type="button" title="Seterusnya">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6H18V18H16V6ZM6 18L14.5 12L6 6V18Z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card speed-card" id="speedCard" title="Ketik untuk uji demo GPS">
+              <div class="label-row">
+                <div class="label-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12L16.5 8.5"/></svg>
+                  <span>SPEED</span>
+                </div>
+              </div>
+              <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 180 116">
+                  <g id="gaugeTicks"></g>
+                  <text x="90" y="76" text-anchor="middle" fill="#f3f5f8" font-size="38" font-weight="700" font-family="inherit" id="speedValue">0</text>
+                  <text x="90" y="96" text-anchor="middle" fill="#8b95a5" font-size="13.5" font-weight="500" font-family="inherit">km/h</text>
+                </svg>
+              </div>
+              <div class="speed-status" id="speedStatus">Parked · GPS</div>
+            </article>
+
+            <article class="card">
+              <div class="label-row">
+                <div class="label-left">
+                  <svg viewBox="0 0 20 14" fill="none"><rect width="20" height="14" rx="3" fill="#8e99aa"/><path d="M8 3.8L13.5 7L8 10.2V3.8Z" fill="#12161e"/></svg>
+                  <span>SMARTTUBE</span>
+                </div>
+              </div>
+              <div class="st-toggle-row">
+                <button class="st-mode-btn square" id="stOpenAppBtn" type="button" title="Buka SmartTube">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5V19L19 12L8 5Z"/></svg>
+                </button>
+                <button class="st-mode-btn active" id="stQuickTabBtn" type="button" title="Buka Tab Video">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5V19L19 12L8 5Z"/></svg>
+                </button>
+              </div>
+              <div style="min-width:0;">
+                <div class="st-title" id="stLastQuery">No video yet</div>
+                <div class="st-sub" id="stHint">Tap Search and say a title</div>
+              </div>
+              <button class="btn-search-pill" id="btnSearchMain" type="button">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14ZM17.3 11C17.3 14 14.76 16.1 12 16.1C9.24 16.1 6.7 14 6.7 11H5C5 14.41 7.72 17.23 11 17.72V21H13V17.72C16.28 17.23 19 14.41 19 11H17.3Z"/></svg>
+                <span>Search</span>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================= TAB 2: VIDEO ================= -->
+        <section class="tab-view" id="view-video">
+          <article class="card video-card">
+            <div class="video-toolbar-wrap">
+              <div class="video-toolbar-left">
+                <div class="video-icon-strip">
+                  <button class="v-tool-btn" id="vidBackBtn" type="button" title="Kembali">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19L5 12L12 5"/></svg>
+                  </button>
+                  <button class="v-tool-btn active-outline" id="vidHubBtn" type="button" title="SmartTube Hub">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10 9.2L15 12L10 14.8V9.2Z" fill="#2f2318"/></svg>
+                  </button>
+                  <button class="v-tool-btn" id="vidLaunchStBtn" type="button" title="Lancar APK SmartTube">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9L14.5 11.5L10 14V9Z" fill="currentColor" stroke="none"/><path d="M8 21H16"/></svg>
+                  </button>
+                  <button class="v-tool-btn" id="vidWebBtn" type="button" title="Muat Turun SmartTube">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12H21M12 3C14.5 6 14.5 18 12 21M12 3C9.5 6 9.5 18 12 21"/></svg>
+                  </button>
+                  <button class="v-tool-btn" id="vidHomeBtn" type="button" title="Home">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg>
+                  </button>
+                  <button class="v-tool-btn active-solid" id="vidMicBtn" type="button" title="Carian Suara SmartTube">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14ZM17.3 11C17.3 14 14.76 16.1 12 16.1C9.24 16.1 6.7 14 6.7 11H5C5 14.41 7.72 17.23 11 17.72V21H13V17.72C16.28 17.23 19 14.41 19 11H17.3Z"/></svg>
+                  </button>
+                  <button class="v-tool-btn" id="vidPlayLastBtn" type="button" title="Main Carian Terakhir">
+                    <svg viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M7 5V19L19 12L7 5Z"/></svg>
+                  </button>
+                </div>
+
+                <div class="video-chip-row">
+                  <button class="v-chip" data-stchip="Ceramah" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#ff9f5a" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20L16.5 16.5"/></svg>
+                    Ceramah
+                  </button>
+                  <button class="v-chip" data-stchip="Nasyid" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#ff9f5a" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20L16.5 16.5"/></svg>
+                    Nasyid
+                  </button>
+                  <button class="v-chip" data-stchip="Berita" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#ff9f5a" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20L16.5 16.5"/></svg>
+                    Berita
+                  </button>
+                </div>
+              </div>
+
+              <div class="video-toolbar-right">
+                <button class="icon-circle-btn orange-ring" id="vidQueueBtn" type="button" title="Tetapan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7H11M4 12H11M4 17H9"/><rect x="14" y="6" width="6" height="12" rx="1.5" fill="currentColor" stroke="none"/></svg>
+                </button>
+                <button class="v-tool-btn" id="vidExternalArrowBtn" type="button" title="Buka SmartTube">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12H19M13 6L19 12L13 18"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="video-stage">
+              <div class="st-hub-content" id="stHubContent">
+                <div class="st-hub-badge">
+                  <svg width="14" height="10" viewBox="0 0 20 14" fill="none"><rect width="20" height="14" rx="3" fill="#ff8c3a"/><path d="M8 3.5L13.5 7L8 10.5V3.5Z" fill="#0e1116"/></svg>
+                  <span>SMARTTUBE READY</span>
+                </div>
+                <div class="st-hub-title" id="vidHubTitle">SmartTube Menggantikan YouTube</div>
+                <div class="st-hub-sub">
+                  Log masuk akaun dibuat terus di dalam <strong>SmartTube</strong>. Pilih cip carian di atas, tekan mikrofon, atau lancarkan aplikasi terus.
+                </div>
+                <div class="st-hub-actions">
+                  <button class="btn-small btn-primary" id="vidHubOpenBtn" type="button">Buka SmartTube</button>
+                  <button class="btn-small btn-secondary" id="vidHubSearchBtn" type="button">Cari Video</button>
+                  <a class="btn-small btn-secondary" href="https://smarttubeapp.github.io/" target="_blank" rel="noopener">Muat Turun APK</a>
+                </div>
+                <div class="st-history-row" id="vidHistoryRow"></div>
+              </div>
+              <iframe class="video-embed-frame" id="videoEmbedFrame" title="Video Web Player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+            </div>
+          </article>
+        </section>
+
+        <!-- ================= TAB 3: LYRICS ================= -->
+        <section class="tab-view" id="view-lyrics">
+          <article class="card lyrics-card">
+            <div class="lyrics-top-bar">
+              <button class="icon-circle-btn" id="lyricsNoteBtn" type="button" title="Radio Tersuai">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17C6 19.21 7.79 21 10 21C12.21 21 14 19.21 14 17V7H18V3H12Z"/></svg>
+              </button>
+              <button class="icon-circle-btn orange-ring" id="lyricsQueueBtn" type="button" title="Senarai Radio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7H11M4 12H11M4 17H9"/><rect x="14" y="6" width="6" height="12" rx="1.5" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </div>
+
+            <div class="lyrics-center-body">
+              <div class="lyrics-heading" id="lyricsHeading">Pick music or radio</div>
+              <div class="picker-grid" id="pickerGrid">
+                <button class="picker-tile" id="pickRadioBtn" type="button">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M10 18L36 8" stroke="#facc15" stroke-width="3.2" stroke-linecap="round"/>
+                    <rect x="7" y="18" width="34" height="22" rx="5" fill="#facc15"/>
+                    <circle cx="17" cy="29" r="5" fill="#18202c"/>
+                    <rect x="26" y="24" width="10" height="3" rx="1.5" fill="#18202c"/>
+                    <rect x="26" y="30" width="10" height="3" rx="1.5" fill="#18202c"/>
+                  </svg>
+                  <span>Radio</span>
+                </button>
+                <button class="picker-tile" id="pickYtMusicBtn" type="button">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="19" fill="#3b82f6"/>
+                    <circle cx="24" cy="24" r="13" fill="none" stroke="#dbeafe" stroke-width="2.5"/>
+                    <path d="M21 18L31 24L21 30V18Z" fill="#fff"/>
+                  </svg>
+                  <span>YT Music</span>
+                </button>
+              </div>
+
+              <div class="radio-panel" id="radioPanel">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:calc(11.5px * var(--s));font-weight:700;color:var(--orange);">STRIM RADIO TERSUAI</span>
+                  <button class="btn-small btn-secondary" id="closeRadioPanelBtn" type="button">Tutup</button>
+                </div>
+                <div class="station-row active">
+                  <div style="min-width:0;">
+                    <div style="font-size:calc(13px * var(--s));font-weight:700;" id="radioStationTitle">Radio Tersuai</div>
+                    <div style="font-size:calc(11px * var(--s));color:var(--muted);" id="radioStationStatus">Masukkan URL strim MP3/AAC/M3U8</div>
+                  </div>
+                  <span style="font-size:calc(11px * var(--s));color:var(--orange);font-weight:700;" id="radioBadge">SEDIA</span>
+                </div>
+                <div style="display:flex;gap:calc(7px * var(--s));">
+                  <input type="url" id="radioUrlInput" placeholder="https://.../stream.mp3" />
+                  <button class="btn-small btn-primary" id="savePlayRadioBtn" type="button">Main</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lyrics-bottom-bar">
+              <button class="btn-play-large" id="lyricsPlayBtn" type="button" title="Main / Jeda">
+                <svg id="lyricsPlayIcon" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5.5V18.5L18.5 12L8 5.5Z"/></svg>
+              </button>
+            </div>
+            <audio id="radioAudio" preload="none"></audio>
+          </article>
+        </section>
+
+        <!-- ================= TAB 4: NEARBY ================= -->
+        <section class="tab-view" id="view-nearby">
+          <article class="card nearby-card">
+            <div class="nearby-header">
+              <div class="label-row">
+                <div class="label-left">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L14 5H10L12 2Z" fill="#ff8c3a"/>
+                    <path d="M6 10C6 6.8 8.7 4.8 12 4.8C15.3 4.8 18 6.8 18 10V11H6V10Z" fill="#ff8c3a"/>
+                    <path d="M4 12H20V21H15V17C15 15.3 13.7 14 12 14C10.3 14 9 15.3 9 17V21H4V12Z" fill="#ff8c3a"/>
+                  </svg>
+                  <span>NEAREST FRIDAY MOSQUE</span>
+                </div>
+              </div>
+              <button class="btn-small btn-secondary" id="refreshMosqueBtn" type="button">Kemas kini</button>
+            </div>
+            <div class="nearby-list" id="mosqueList"></div>
+            <div class="nearby-footer">Tap to navigate · © Overture, OSM</div>
+          </article>
+
+          <article class="card nearby-card">
+            <div class="nearby-header">
+              <div class="label-row">
+                <div class="label-left">
+                  <svg viewBox="0 0 24 24" fill="#ff8c3a"><path d="M19.77 7.23L16.06 3.5L15 4.56L17.11 6.67C16.17 7.03 15.5 7.93 15.5 9C15.5 10.38 16.62 11.5 18 11.5C18.36 11.5 18.69 11.42 19 11.29V18.5C19 19.05 18.55 19.5 18 19.5C17.45 19.5 17 19.05 17 18.5V14C17 12.9 16.1 12 15 12H14V5C14 3.9 13.1 3 12 3H6C4.9 3 4 3.9 4 5V21H14V13.5H15.5V18.5C15.5 19.88 16.62 21 18 21C19.38 21 20.5 19.88 20.5 18.5V9C20.5 8.31 20.22 7.68 19.77 7.23ZM12 10H6V5H12V10Z"/></svg>
+                  <span>NEAREST PETRONAS</span>
+                </div>
+              </div>
+              <button class="btn-small btn-secondary" id="refreshFuelBtn" type="button">Kemas kini</button>
+            </div>
+            <div class="nearby-list" id="fuelList"></div>
+
+            <button class="setel-card" id="setelLaunchBtn" type="button">
+              <div style="display:flex;align-items:center;gap:calc(12px * var(--s));min-width:0;">
+                <svg style="width:calc(22px * var(--s));height:calc(22px * var(--s));flex-shrink:0;" viewBox="0 0 24 24" fill="#ff8c3a"><path d="M19.77 7.23L16.06 3.5L15 4.56L17.11 6.67C16.17 7.03 15.5 7.93 15.5 9C15.5 10.38 16.62 11.5 18 11.5C18.36 11.5 18.69 11.42 19 11.29V18.5C19 19.05 18.55 19.5 18 19.5C17.45 19.5 17 19.05 17 18.5V14C17 12.9 16.1 12 15 12H14V5C14 3.9 13.1 3 12 3H6C4.9 3 4 3.9 4 5V21H14V13.5H15.5V18.5C15.5 19.88 16.62 21 18 21C19.38 21 20.5 19.88 20.5 18.5V9C20.5 8.31 20.22 7.68 19.77 7.23ZM12 10H6V5H12V10Z"/></svg>
+                <div style="min-width:0;">
+                  <div style="font-size:calc(15px * var(--s));font-weight:800;">SETEL</div>
+                  <div style="font-size:calc(11.5px * var(--s));color:#b8aa9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pay for fuel · pick the pump</div>
+                </div>
+              </div>
+              <svg style="width:calc(19px * var(--s));height:calc(19px * var(--s));flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="#c8d1df" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5H14"/></svg>
+            </button>
+            <div class="nearby-footer">Tap to navigate · © Overture, OSM</div>
+          </article>
+        </section>
+
+      </div>
+
+      <!-- ================= SHARED RIGHT COLUMN ================= -->
+      <div class="split-right-col" id="splitRightCol">
+        <article class="card nav-panel-card">
+          <button class="nav-where-btn" id="navWhereBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14ZM17.3 11C17.3 14 14.76 16.1 12 16.1C9.24 16.1 6.7 14 6.7 11H5C5 14.41 7.72 17.23 11 17.72V21H13V17.72C16.28 17.23 19 14.41 19 11H17.3Z"/></svg>
+            <span>Where to?</span>
+          </button>
+
+          <button class="nav-headhome-btn" id="navHeadHomeBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="#ff8c3a"><path d="M21 3L3 10.5L10.5 13.5L13.5 21L21 3Z"/></svg>
+            <span>Head home?</span>
+          </button>
+
+          <div class="nav-bottom-actions">
+            <button class="nav-mini-btn" id="navSearchTextBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#ff9f5a" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20L16.5 16.5"/></svg>
+              <span>Search</span>
+            </button>
+            <button class="nav-mini-btn" id="navHomeQuickBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="#ff8c3a"><path d="M12 3L3 10.5H6V20H11V14H13V20H18V10.5H21L12 3Z"/></svg>
+              <span>Home</span>
+            </button>
+            <button class="nav-arrow-btn" id="navLaunchAppBtn" type="button" title="Buka Navigasi">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12H19M13 6L19 12L13 18"/></svg>
+            </button>
+          </div>
+        </article>
+
+        <article class="card map-card" id="kokpitMapCard">
+          <div class="map-grid-bg"></div>
+          <div class="map-tiles-layer" id="mapTilesLayer"></div>
+          <div class="map-car-marker" id="mapCarMarker">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M20 4L33 34L20 27L7 34L20 4Z" fill="#60a5fa" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
+          </div>
+
+          <div class="map-controls-top">
+            <div class="map-top-left-group">
+              <div class="map-btn-row">
+                <button class="map-float-btn" id="mapExpandBtn" type="button" title="Besarkan / Kecilkan Peta">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3H21V9M9 21H3V15M21 3L14 10M3 21L10 14"/></svg>
+                </button>
+                <button class="map-float-btn" id="mapCompassBtn" type="button" title="Pusat Utara">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L20 20L12 16L4 20L12 3Z"/></svg>
+                </button>
+                <button class="map-float-btn" id="mapSendPhoneBtn" type="button" title="Buka Navigasi">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5H14"/></svg>
+                </button>
+              </div>
+              <div class="map-badge-label">Kokpit map</div>
+            </div>
+            <div class="map-zoom-col">
+              <button class="map-float-btn" id="mapZoomInBtn" type="button">+</button>
+              <button class="map-float-btn" id="mapZoomOutBtn" type="button">&minus;</button>
+            </div>
+          </div>
+
+          <div class="map-bottom-bar">
+            <div class="map-bottom-left">
+              <button class="map-follow-btn active" id="mapFollowBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3L3 10.5L10.5 13.5L13.5 21L21 3Z"/></svg>
+                <span>Follow car</span>
+              </button>
+              <div class="map-attr">© OpenStreetMap</div>
+            </div>
+            <div class="map-speed-pill">
+              <div class="map-speed-num" id="mapSpeedValue">0</div>
+              <div class="map-speed-unit">km/h</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ================= RIGHT SIDEBAR ================= -->
+    <aside class="sidebar">
+      <div class="side-top-group">
+        <button class="side-mic" id="sideMicBtn" type="button" title="Carian Suara">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14ZM17.3 11C17.3 14 14.76 16.1 12 16.1C9.24 16.1 6.7 14 6.7 11H5C5 14.41 7.72 17.23 11 17.72V21H13V17.72C16.28 17.23 19 14.41 19 11H17.3Z"/></svg>
+        </button>
+
+        <button class="nav-btn active" id="navHomeBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg>
+          <span>Home</span>
+        </button>
+
+        <button class="nav-btn" id="navVideoBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M10 8.8L15.5 12L10 15.2V8.8Z" fill="#0d1118"/></svg>
+          <span>Video</span>
+        </button>
+
+        <button class="nav-btn" id="navLyricsBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6H12M4 11H10M4 16H9"/><path d="M16 16V6L20 5"/><circle cx="14" cy="17" r="2" fill="currentColor" stroke="none"/></svg>
+          <span>Lyrics</span>
+        </button>
+
+        <button class="nav-btn" id="navNearbyBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM12 11.5C10.62 11.5 9.5 10.38 9.5 9C9.5 7.62 10.62 6.5 12 6.5C13.38 6.5 14.5 7.62 14.5 9C14.5 10.38 13.38 11.5 12 11.5Z"/></svg>
+          <span>Nearby</span>
+        </button>
+      </div>
+
+      <button class="side-car" id="sideCarBtn" type="button" title="Apps, APK & Tetapan">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H6.5C5.84 5 5.29 5.42 5.08 6.01L3 12V20C3 20.55 3.45 21 4 21H5C5.55 21 6 20.55 6 20V19H18V20C18 20.55 18.45 21 19 21H20C20.55 21 21 20.55 21 20V12L18.92 6.01ZM6.85 7H17.14L18.22 10.11H5.77L6.85 7ZM19 17H5V12H19V17ZM7.5 13.2C6.67 13.2 6 13.87 6 14.7C6 15.53 6.67 16.2 7.5 16.2C8.33 16.2 9 15.53 9 14.7C9 13.87 8.33 13.2 7.5 13.2ZM16.5 13.2C15.67 13.2 15 13.87 15 14.7C15 15.53 15.67 16.2 16.5 16.2C17.33 16.2 18 15.53 18 14.7C18 13.87 17.33 13.2 16.5 13.2Z"/></svg>
+      </button>
+    </aside>
+  </div>
+
+  <!-- ================= SEARCH MODAL ================= -->
+  <div class="modal-backdrop" id="searchModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="searchModalTitle">Carian SmartTube</div>
+        <button class="modal-close" data-close="searchModal" type="button">&times;</button>
+      </div>
+      <div style="display:flex;gap:calc(8px * var(--s));">
+        <input type="text" id="searchInput" placeholder="Taip carian..." />
+        <button class="btn-small btn-secondary" id="voiceTriggerBtn" type="button">Suara</button>
+      </div>
+      <div id="voiceStatus" style="font-size:calc(11.5px * var(--s));color:var(--muted);"></div>
+      <div class="chip-row" id="searchModalChips"></div>
+      <div class="btn-group" style="justify-content:flex-end;">
+        <button class="btn-small btn-secondary" data-close="searchModal" type="button">Batal</button>
+        <button class="btn-small btn-primary" id="submitSearchBtn" type="button">Buka</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Apps, Skrin IHU & Tetapan</div>
+        <button class="modal-close" data-close="settingsModal" type="button">&times;</button>
+      </div>
+
+      <div>
+        <div class="section-label">Aplikasi Terpaut</div>
+        <div style="display:flex;flex-direction:column;gap:calc(7px * var(--s));">
+          <div class="app-row">
+            <div class="app-row-info">
+              <div class="app-row-name">SmartTube <span style="font-size:calc(10.5px * var(--s));color:var(--orange);">(ganti YouTube)</span></div>
+              <div class="app-row-sub" id="stPkgDisplay">org.smarttube.stable</div>
+            </div>
+            <div class="btn-group">
+              <button class="btn-small btn-primary" id="modalOpenStBtn" type="button">Buka</button>
+              <a class="btn-small btn-secondary" href="https://smarttubeapp.github.io/" target="_blank" rel="noopener">Muat Turun APK</a>
+            </div>
+          </div>
+          <div class="app-row">
+            <div class="app-row-info">
+              <div class="app-row-name">Navigasi <span style="font-size:calc(10.5px * var(--s));color:var(--orange);">(ganti Maps)</span></div>
+              <div class="app-row-sub">com.techsamana.navigasi</div>
+            </div>
+            <div class="btn-group">
+              <button class="btn-small btn-primary" id="modalOpenNavBtn" type="button">Buka</button>
+              <a class="btn-small btn-secondary" href="https://play.google.com/store/apps/details?id=com.techsamana.navigasi&hl=en" target="_blank" rel="noopener">Play Store</a>
+            </div>
+          </div>
+          <div class="app-row">
+            <div class="app-row-info">
+              <div class="app-row-name">YT Music & Setel</div>
+              <div class="app-row-sub">Ubah package name di bawah jika berbeza</div>
+            </div>
+            <div class="btn-group">
+              <button class="btn-small btn-secondary" id="modalOpenYtmBtn" type="button">YT Music</button>
+              <button class="btn-small btn-secondary" id="modalOpenSetelBtn" type="button">Setel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="field">
+          <label for="uiScaleSelect">Skala Skrin IHU (Landscape)</label>
+          <select id="uiScaleSelect">
+            <option value="auto">Auto-Fit (Disyorkan)</option>
+            <option value="0.85">Lebih Kecil (85%)</option>
+            <option value="0.92">Padat (92%)</option>
+            <option value="1">Normal (100%)</option>
+            <option value="1.1">Besar (110%)</option>
+            <option value="1.2">Ekstra Besar (120%)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="homeAddrInput">Alamat Rumah (Head home?)</label>
+          <input type="text" id="homeAddrInput" placeholder="contoh: Bandar Baru Bangi" />
+        </div>
+      </div>
+
+      <div class="field-grid" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="field">
+          <label for="stPkgInput">Package SmartTube</label>
+          <input type="text" id="stPkgInput" />
+        </div>
+        <div class="field">
+          <label for="ytmPkgInput">Package YT Music</label>
+          <input type="text" id="ytmPkgInput" />
+        </div>
+        <div class="field">
+          <label for="setelPkgInput">Package Setel</label>
+          <input type="text" id="setelPkgInput" />
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Lokasi & Waktu Solat</div>
+        <div class="field" style="margin-bottom:calc(6px * var(--s));">
+          <label for="locInput">Nama Lokasi</label>
+          <input type="text" id="locInput" />
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="tSubuh">Subuh</label><input type="time" id="tSubuh" /></div>
+          <div class="field"><label for="tSyuruk">Syuruk</label><input type="time" id="tSyuruk" /></div>
+          <div class="field"><label for="tZohor">Zohor</label><input type="time" id="tZohor" /></div>
+          <div class="field"><label for="tAsar">Asar</label><input type="time" id="tAsar" /></div>
+          <div class="field"><label for="tMaghrib">Maghrib</label><input type="time" id="tMaghrib" /></div>
+          <div class="field"><label for="tIsyak">Isyak</label><input type="time" id="tIsyak" /></div>
+        </div>
+      </div>
+
+      <div class="btn-group" style="justify-content:space-between;align-items:center;">
+        <button class="btn-small btn-secondary" id="toggleDemoSpeedBtn" type="button">Demo Speedometer: Off</button>
+        <div class="btn-group">
+          <button class="btn-small btn-secondary" id="resetSettingsBtn" type="button">Reset</button>
+          <button class="btn-small btn-primary" id="saveSettingsBtn" type="button">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span id="toastText"></span>
+    <a id="toastLink" href="#" target="_blank" rel="noopener" style="display:none;">Pasang</a>
+  </div>
+
+  <script>
+    const CONFIG = {
+      smartTubeUrl: "https://smarttubeapp.github.io/",
+      navigasiPkg: "com.techsamana.navigasi",
+      navigasiUrl: "https://play.google.com/store/apps/details?id=com.techsamana.navigasi&hl=en",
+      ytMusicUrl: "https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music",
+      setelUrl: "https://play.google.com/store/apps/details?id=com.setel.mobile",
+      defaultLat: 2.946,
+      defaultLon: 101.784,
+      weatherLat: 3.112,
+      weatherLon: 101.816,
+      storageKey: "car_dashboard_smarttube_v2"
+    };
+
+    const DEFAULTS = {
+      location: "Hulu Langat",
+      homeAddress: "",
+      uiScaleMode: "auto",
+      smartTubePkg: "org.smarttube.stable",
+      ytMusicPkg: "com.google.android.apps.youtube.music",
+      setelPkg: "com.setel.mobile",
+      radioUrl: "",
+      lastQuery: "",
+      searchHistory: ["Ceramah", "Nasyid", "Berita"],
+      prayers: {
+        Subuh: "06:02",
+        Syuruk: "07:13",
+        Zohor: "13:15",
+        Asar: "16:38",
+        Maghrib: "19:13",
+        Isyak: "20:27"
+      },
+      weather: { temp: 29, feels: 36, desc: "Drizzle", rainProb: 99, rainHours: "6 h" },
+      mosques: [
+        { name: "Masjid Baiturrahman Alam Sari", meta: "0.9 km · Kajang", query: "Masjid Baiturrahman Alam Sari Kajang" },
+        { name: "University Mosque", meta: "2.0 km · Bangi", query: "University Mosque UKM Bangi" },
+        { name: "Masjid Taman Tenaga", meta: "2.1 km · Kajang", query: "Masjid Taman Tenaga Kajang" },
+        { name: "Masjid Ar-Rahmaniah", meta: "2.3 km · Large mosque · Semenyih", query: "Masjid Ar-Rahmaniah Semenyih" }
+      ],
+      fuels: [
+        { name: "Shell Jalan TB 1/1", meta: "1.2 km · Bandar Baru Bangi", query: "Shell Jalan TB 1/1 Bandar Baru Bangi" },
+        { name: "Stesen Minyak Petronas Seksyen 4", meta: "1.7 km · Bandar Baru Bangi", query: "Petronas Seksyen 4 Bandar Baru Bangi" },
+        { name: "Petronas Seksyen 3 Bangi", meta: "2.2 km · Bandar Baru Bangi", query: "Petronas Seksyen 3 Bandar Baru Bangi" },
+        { name: "Petronas Section 3", meta: "2.3 km", query: "Petronas Section 3 Bandar Baru Bangi" }
+      ]
+    };
+
+    const PRAYER_ORDER = ["Subuh", "Syuruk", "Zohor", "Asar", "Maghrib", "Isyak"];
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 41;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(CONFIG.storageKey);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
+        const p = JSON.parse(raw);
+        return {
+          ...DEFAULTS,
+          ...p,
+          prayers: { ...DEFAULTS.prayers, ...(p.prayers || {}) },
+          weather: { ...DEFAULTS.weather, ...(p.weather || {}) },
+          mosques: Array.isArray(p.mosques) && p.mosques.length ? p.mosques : DEFAULTS.mosques,
+          fuels: Array.isArray(p.fuels) && p.fuels.length ? p.fuels : DEFAULTS.fuels,
+          searchHistory: Array.isArray(p.searchHistory) ? p.searchHistory : DEFAULTS.searchHistory
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULTS));
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let state = loadState();
+    let activeTab = "home";
+    let searchMode = "smarttube";
+    let toastTimer = null;
+    let demoSpeedTimer = null;
+    let isDemoSpeed = false;
+    let gpsLat = CONFIG.defaultLat;
+    let gpsLon = CONFIG.defaultLon;
+    let hasRealGps = false;
+    let mapLat = CONFIG.defaultLat;
+    let mapLon = CONFIG.defaultLon;
+    let mapZoom = 15;
+    let followCar = true;
+    let mapFullscreen = false;
+
+    /* ================= AUTO-FIT LANDSCAPE ENGINE ================= */
+    function applyAutoFit() {
+      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      // Rujukan 960 x 540 logik -> mengisi penuh 100% mana-mana skrin landscape (16:9 hingga wide IHU)
+      const baseScale = Math.min(vw / 960, vh / 540);
+      const autoScale = Math.max(0.54, Math.min(1.42, baseScale));
+      const mode = state.uiScaleMode || "auto";
+      const mult = mode === "auto" ? 1 : (parseFloat(mode) || 1);
+      const finalScale = Math.max(0.5, Math.min(1.55, autoScale * mult));
+
+      document.documentElement.style.setProperty("--s", finalScale.toFixed(3));
+      const notice = document.getElementById("portraitNotice");
+      if (notice) notice.classList.toggle("show", vh > vw * 1.15);
+
+      if (activeTab === "video" || activeTab === "lyrics") {
+        requestAnimationFrame(() => renderMiniMap());
+      }
+    }
+
+    function tryLockLandscapeOrientation() {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          screen.orientation.lock("landscape").catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener("resize", applyAutoFit);
+    window.addEventListener("orientationchange", () => setTimeout(applyAutoFit, 120));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", applyAutoFit);
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(text, linkUrl, linkLabel) {
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+      const toastLink = document.getElementById("toastLink");
+      toastText.textContent = text;
+      if (linkUrl) {
+        toastLink.href = linkUrl;
+        toastLink.textContent = linkLabel || "Pasang";
+        toastLink.style.display = "inline-block";
+      } else {
+        toastLink.style.display = "none";
+      }
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 4600);
+    }
+
+    /* ================= ANDROID APP LAUNCHERS ================= */
+    function launchAndroidApp({ pkg, intentUrl, fallbackUrl, label, installLabel, geoUri }) {
+      if (geoUri && window.AndroidBridge && typeof window.AndroidBridge.launchGeo === "function") {
+        try { window.AndroidBridge.launchGeo(pkg, geoUri, fallbackUrl); return; } catch (e) {}
+      }
+      if (!geoUri && window.AndroidBridge && typeof window.AndroidBridge.launchApp === "function") {
+        try { window.AndroidBridge.launchApp(pkg, fallbackUrl); return; } catch (e) {}
+      }
+
+      let leftApp = false;
+      const onLeave = () => { leftApp = true; cleanup(); };
+      const cleanup = () => {
+        document.removeEventListener("visibilitychange", onLeave);
+        window.removeEventListener("pagehide", onLeave);
+        window.removeEventListener("blur", onLeave);
+      };
+
+      document.addEventListener("visibilitychange", onLeave);
+      window.addEventListener("pagehide", onLeave);
+      window.addEventListener("blur", onLeave);
+
+      try { window.location.href = intentUrl; } catch (e) { leftApp = false; }
+
+      setTimeout(() => {
+        cleanup();
+        if (!leftApp && document.visibilityState === "visible") {
+          showToast(`${label} tidak dapat dibuka. Pastikan ia telah dipasang.`, fallbackUrl, installLabel || "Pasang");
+        }
+      }, 1450);
+    }
+
+    function openSmartTube(query = "") {
+      const pkg = (state.smartTubePkg || DEFAULTS.smartTubePkg).trim();
+      const q = query.trim();
+      if (q) {
+        state.lastQuery = q;
+        state.searchHistory = [q, ...state.searchHistory.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
+        saveState();
+        updateSmartTubeUI();
+      }
+      if (q && window.AndroidBridge && typeof window.AndroidBridge.searchSmartTube === "function") {
+        try { window.AndroidBridge.searchSmartTube(pkg, q, CONFIG.smartTubeUrl); return; } catch (e) {}
+      }
+      const fb = encodeURIComponent(CONFIG.smartTubeUrl);
+      const intentUrl = q
+        ? `intent://www.youtube.com/results?search_query=${encodeURIComponent(q)}#Intent;scheme=https;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`
+        : `intent:#Intent;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`;
+      launchAndroidApp({ pkg, intentUrl, fallbackUrl: CONFIG.smartTubeUrl, label: "SmartTube", installLabel: "Muat Turun APK" });
+    }
+
+    function openNavigasi(destination = "", lat = null, lon = null) {
+      const pkg = CONFIG.navigasiPkg;
+      const fb = encodeURIComponent(CONFIG.navigasiUrl);
+      const cleanDest = String(destination || "").trim();
+      let geoUri = "";
+      let intentUrl = `intent:#Intent;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`;
+
+      if (lat !== null && lon !== null && !isNaN(lat) && !isNaN(lon)) {
+        const label = cleanDest ? `?q=${lat},${lon}(${encodeURIComponent(cleanDest)})` : "";
+        geoUri = `geo:${lat},${lon}${label}`;
+        intentUrl = `intent:${lat},${lon}${label}#Intent;scheme=geo;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`;
+      } else if (cleanDest) {
+        geoUri = `geo:0,0?q=${encodeURIComponent(cleanDest)}`;
+        intentUrl = `intent:0,0?q=${encodeURIComponent(cleanDest)}#Intent;scheme=geo;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`;
+      }
+      launchAndroidApp({ pkg, geoUri, intentUrl, fallbackUrl: CONFIG.navigasiUrl, label: "Navigasi", installLabel: "Play Store" });
+    }
+
+    function openYtMusic() {
+      const pkg = (state.ytMusicPkg || DEFAULTS.ytMusicPkg).trim();
+      const fb = encodeURIComponent(CONFIG.ytMusicUrl);
+      launchAndroidApp({ pkg, intentUrl: `intent:#Intent;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`, fallbackUrl: CONFIG.ytMusicUrl, label: "YT Music", installLabel: "Play Store" });
+    }
+
+    function openSetel() {
+      const pkg = (state.setelPkg || DEFAULTS.setelPkg).trim();
+      const fb = encodeURIComponent(CONFIG.setelUrl);
+      launchAndroidApp({ pkg, intentUrl: `intent:#Intent;package=${encodeURIComponent(pkg)};S.browser_fallback_url=${fb};end`, fallbackUrl: CONFIG.setelUrl, label: "Setel", installLabel: "Play Store" });
+    }
+
+    function sendMediaAction(action) {
+      if (window.AndroidBridge && typeof window.AndroidBridge[action] === "function") {
+        try { window.AndroidBridge[action](); return; } catch (e) {}
+      }
+      if (action === "mediaPlayPause") {
+        document.getElementById("mediaArt").classList.add("active");
+        document.getElementById("mediaSubtitle").textContent = "Opening SmartTube...";
+        openSmartTube("");
+      } else {
+        showToast("Kawalan media memerlukan AndroidBridge pada projek APK.");
+      }
+    }
+
+    /* ================= TABS ================= */
+    function setActiveTab(tab) {
+      activeTab = tab;
+      mapFullscreen = false;
+      const ws = document.getElementById("workspace");
+      const splitCol = document.getElementById("splitRightCol");
+
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${tab}`).classList.add("active");
+
+      const mapBtnMap = { home: "navHomeBtn", video: "navVideoBtn", lyrics: "navLyricsBtn", nearby: "navNearbyBtn" };
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(mapBtnMap[tab]).classList.add("active");
+
+      ws.classList.remove("split", "map-fullscreen");
+      if (tab === "video" || tab === "lyrics") {
+        ws.classList.add("split");
+        splitCol.classList.add("show");
+        requestAnimationFrame(() => renderMiniMap());
+      } else {
+        splitCol.classList.remove("show");
+      }
+    }
+
+    function updateSmartTubeUI() {
+      const q = state.lastQuery || "";
+      document.getElementById("stLastQuery").textContent = q ? q : "No video yet";
+      document.getElementById("stHint").textContent = q ? "Tap Search for another title" : "Tap Search and say a title";
+      document.getElementById("vidHubTitle").textContent = q ? `Terakhir: ${q}` : "SmartTube Menggantikan YouTube";
+      document.getElementById("stPkgDisplay").textContent = state.smartTubePkg || DEFAULTS.smartTubePkg;
+
+      const histRow = document.getElementById("vidHistoryRow");
+      histRow.innerHTML = state.searchHistory.map(item =>
+        `<button class="chip" data-hist="${escapeHtml(item)}" type="button">${escapeHtml(item)}</button>`
+      ).join("");
+      histRow.querySelectorAll("[data-hist]").forEach(btn => btn.addEventListener("click", () => openSmartTube(btn.dataset.hist)));
+    }
+
+    /* ================= CLOCK & PRAYERS ================= */
+    function parseHHMMToSec(hhmm) {
+      const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+      return ((isNaN(h) ? 0 : h) * 3600) + ((isNaN(m) ? 0 : m) * 60);
+    }
+
+    function format12hShort(hhmm) {
+      const [hRaw, mRaw] = String(hhmm || "00:00").split(":").map(Number);
+      return `${(hRaw % 12) || 12}:${String(mRaw || 0).padStart(2, "0")}`;
+    }
+
+    function formatHMS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    const HIJRI_MONTH_MAP = {
+      "Muharram": "Muharam", "Safar": "Safar",
+      "Rabiʻ I": "Rabiulawal", "Rabi' I": "Rabiulawal",
+      "Rabiʻ II": "Rabiulakhir", "Rabi' II": "Rabiulakhir",
+      "Jumada I": "Jamadilawal", "Jumada II": "Jamadilakhir",
+      "Rajab": "Rejab", "Shaʻban": "Syaaban", "Sha'ban": "Syaaban",
+      "Ramadan": "Ramadan", "Shawwal": "Syawal",
+      "Dhuʻl-Qiʻdah": "Zulkaedah", "Dhu al-Qi'dah": "Zulkaedah",
+      "Dhuʻl-Hijjah": "Zulhijjah", "Dhu al-Hijjah": "Zulhijjah"
+    };
+
+    function getHijriString(date) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).formatToParts(date);
+        const day = parts.find(p => p.type === "day")?.value || "";
+        const mRaw = parts.find(p => p.type === "month")?.value || "";
+        const year = parts.find(p => p.type === "year")?.value || "";
+        return `${day} ${HIJRI_MONTH_MAP[mRaw] || mRaw} ${year}H`.trim();
+      } catch (e) { return ""; }
+    }
+
+    function updateSunArc(nowSec, syurukSec, maghribSec) {
+      const dot = document.getElementById("sunDot");
+      const glow = document.getElementById("sunGlowCircle");
+      let t = 0, night = false;
+      if (nowSec >= syurukSec && nowSec <= maghribSec) {
+        t = (nowSec - syurukSec) / Math.max(1, maghribSec - syurukSec);
+      } else {
+        night = true;
+        t = nowSec > maghribSec ? 1 : 0;
+      }
+      const inv = 1 - t;
+      const x = (inv * inv * 12) + (2 * inv * t * 60) + (t * t * 108);
+      const y = (inv * inv * 58) + (2 * inv * t * (-28)) + (t * t * 58);
+      dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1));
+      glow.setAttribute("cx", x.toFixed(1)); glow.setAttribute("cy", y.toFixed(1));
+      dot.setAttribute("fill", night ? "#9bb5e8" : "#ffd27d");
+      glow.setAttribute("opacity", night ? "0.35" : "1");
+    }
+
+    function updateClockAndPrayers() {
+      const now = new Date();
+      const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+      const nowSec = h * 3600 + m * 60 + s;
+
+      document.getElementById("clockTime").textContent = `${(h % 12) || 12}:${String(m).padStart(2, "0")}`;
+      document.getElementById("clockPeriod").textContent = (h >= 5 && h < 12) ? "morning" : (h >= 12 && h < 19) ? "afternoon" : (h >= 19 && h < 22) ? "evening" : "night";
+
+      const weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      document.getElementById("dateGregorian").textContent = `${weekdays[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+      document.getElementById("dateHijri").textContent = getHijriString(now);
+      document.getElementById("locationLabel").textContent = (state.location || DEFAULTS.location).toUpperCase();
+
+      const timesSec = PRAYER_ORDER.map(name => ({
+        name,
+        raw: state.prayers[name] || DEFAULTS.prayers[name],
+        sec: parseHHMMToSec(state.prayers[name] || DEFAULTS.prayers[name])
+      }));
+
+      let nextIdx = timesSec.findIndex(p => p.sec > nowSec);
+      let prevSec = 0, nextSec = 0, pct = 0;
+      if (nextIdx === -1) {
+        nextIdx = 0; prevSec = timesSec[5].sec; nextSec = timesSec[0].sec + 86400; pct = 100;
+      } else if (nextIdx === 0) {
+        prevSec = timesSec[5].sec - 86400; nextSec = timesSec[0].sec; pct = 0;
+      } else {
+        prevSec = timesSec[nextIdx - 1].sec; nextSec = timesSec[nextIdx].sec;
+        pct = ((nextIdx - 1 + ((nowSec - prevSec) / Math.max(1, nextSec - prevSec))) / 5) * 100;
+      }
+
+      const ringProgress = Math.max(0, Math.min(1, (nowSec - prevSec) / Math.max(1, nextSec - prevSec)));
+      document.getElementById("prayerRing").setAttribute("stroke-dashoffset", (RING_CIRCUMFERENCE * (1 - ringProgress)).toFixed(2));
+      document.getElementById("countdownText").textContent = formatHMS(nextSec - nowSec);
+      document.getElementById("nextPrayerName").textContent = timesSec[nextIdx].name;
+      document.getElementById("nextPrayerTime").textContent = format12hShort(timesSec[nextIdx].raw);
+      document.getElementById("timelineFill").style.width = `${pct.toFixed(2)}%`;
+      document.getElementById("timelineNow").style.left = `${pct.toFixed(2)}%`;
+
+      document.getElementById("prayerList").innerHTML = timesSec.map((p, i) => `
+        <div class="prayer-item ${i === nextIdx ? "next" : (p.sec <= nowSec ? "passed" : "")}">
+          <span class="p-dot"></span>
+          <span class="p-name">${escapeHtml(p.name)}</span>
+          <span class="p-time">${escapeHtml(format12hShort(p.raw))}</span>
+        </div>
+      `).join("");
+
+      updateSunArc(nowSec, timesSec[1].sec, timesSec[4].sec);
+    }
+
+    /* ================= WEATHER ================= */
+    function renderWeather() {
+      const w = state.weather || DEFAULTS.weather;
+      document.getElementById("weatherTemp").textContent = `${Math.round(w.temp)}°`;
+      document.getElementById("weatherDesc").textContent = `${w.desc} · feels ${Math.round(w.feels)}°`;
+      document.getElementById("weatherRain").textContent = `Rain ${w.rainProb}% · ${w.rainHours}`;
+    }
+
+    async function refreshWeather(manual = false) {
+      if (!navigator.onLine) { if (manual) showToast("Tiada internet. Memaparkan cuaca terakhir."); return; }
+      try {
+        const lat = hasRealGps ? gpsLat : CONFIG.weatherLat;
+        const lon = hasRealGps ? gpsLon : CONFIG.weatherLon;
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code&hourly=precipitation_probability&forecast_days=1&timezone=Asia%2FKuala_Lumpur`);
+        if (!res.ok) throw new Error("weather");
+        const data = await res.json();
+        const c = data.current || {};
+        const code = c.weather_code ?? 51;
+        const desc = code === 0 ? "Clear" : code <= 3 ? "Cloudy" : code <= 48 ? "Foggy" : code <= 57 ? "Drizzle" : code <= 67 ? "Rain" : code <= 82 ? "Showers" : "Thunderstorm";
+        const probs = data.hourly?.precipitation_probability || [];
+        state.weather = {
+          temp: c.temperature_2m ?? state.weather.temp,
+          feels: c.apparent_temperature ?? state.weather.feels,
+          desc,
+          rainProb: probs.length ? Math.max(...probs.slice(0, 12)) : state.weather.rainProb,
+          rainHours: "6 h"
+        };
+        saveState(); renderWeather();
+        if (manual) showToast("Cuaca dikemas kini.");
+      } catch (e) { if (manual) showToast("Gagal mengemas kini cuaca."); }
+    }
+
+    /* ================= SPEEDOMETER & GPS ================= */
+    const GAUGE_TICKS = 19;
+    function buildGaugeTicks() {
+      const cx = 90, cy = 74, rOut = 60, rIn = 51;
+      let html = "";
+      for (let i = 0; i < GAUGE_TICKS; i++) {
+        const rad = ((-130 + (i / (GAUGE_TICKS - 1)) * 260) - 90) * Math.PI / 180;
+        html += `<line id="gtick-${i}" x1="${(cx + Math.cos(rad)*rIn).toFixed(1)}" y1="${(cy + Math.sin(rad)*rIn).toFixed(1)}" x2="${(cx + Math.cos(rad)*rOut).toFixed(1)}" y2="${(cy + Math.sin(rad)*rOut).toFixed(1)}" stroke="#2e3746" stroke-width="${i % 3 === 0 ? 2.4 : 1.7}" stroke-linecap="round"/>`;
+      }
+      document.getElementById("gaugeTicks").innerHTML = html;
+    }
+
+    function updateSpeedUI(kmh, statusText, statusClass) {
+      const v = Math.max(0, Math.min(180, Math.round(kmh || 0)));
+      document.getElementById("speedValue").textContent = String(v);
+      document.getElementById("mapSpeedValue").textContent = String(v);
+      const activeCount = Math.round((v / 180) * GAUGE_TICKS);
+      for (let i = 0; i < GAUGE_TICKS; i++) {
+        const line = document.getElementById(`gtick-${i}`);
+        if (line) line.setAttribute("stroke", i < activeCount ? "#ff8c3a" : "#2e3746");
+      }
+      const st = document.getElementById("speedStatus");
+      st.textContent = statusText || (v > 2 ? "Moving · GPS" : "Parked · GPS");
+      st.className = "speed-status " + (statusClass || (v > 2 ? "moving" : ""));
+    }
+
+    function initGPS() {
+      if (!navigator.geolocation) { updateSpeedUI(0, "No GPS", ""); return; }
+      navigator.geolocation.watchPosition(pos => {
+        hasRealGps = true;
+        gpsLat = pos.coords.latitude;
+        gpsLon = pos.coords.longitude;
+        if (followCar) {
+          mapLat = gpsLat; mapLon = gpsLon;
+          if (activeTab === "video" || activeTab === "lyrics") renderMiniMap();
+        }
+        if (isDemoSpeed) return;
+        const mps = pos.coords.speed;
+        const kmh = (mps === null || isNaN(mps)) ? 0 : mps * 3.6;
+        updateSpeedUI(kmh, kmh > 2 ? "Moving · GPS" : "Parked · GPS", kmh > 2 ? "moving" : "");
+      }, () => {
+        if (!isDemoSpeed) updateSpeedUI(0, "Parked · GPS", "");
+      }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 8000 });
+    }
+
+    function toggleDemoSpeed() {
+      isDemoSpeed = !isDemoSpeed;
+      document.getElementById("toggleDemoSpeedBtn").textContent = `Demo Speedometer: ${isDemoSpeed ? "On" : "Off"}`;
+      clearInterval(demoSpeedTimer);
+      if (isDemoSpeed) {
+        let dir = 1, val = 0;
+        demoSpeedTimer = setInterval(() => {
+          val += dir * 7;
+          if (val >= 112) dir = -1;
+          if (val <= 0) { val = 0; dir = 1; }
+          updateSpeedUI(val, "Demo · GPS", "sim");
+        }, 160);
+      } else {
+        updateSpeedUI(0, "Parked · GPS", "");
+      }
+    }
+
+    /* ================= KOKPIT MINI MAP ================= */
+    function latLonToTile(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const latRad = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+      return {
+        x: (lon + 180) / 360 * n,
+        y: (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n
+      };
+    }
+
+    function tileToLatLon(x, y, z) {
+      const n = Math.pow(2, z);
+      return {
+        lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI,
+        lon: x / n * 360 - 180
+      };
+    }
+
+    function renderMiniMap() {
+      const card = document.getElementById("kokpitMapCard");
+      const layer = document.getElementById("mapTilesLayer");
+      const marker = document.getElementById("mapCarMarker");
+      if (!card || !layer) return;
+      const w = card.clientWidth, h = card.clientHeight;
+      if (w < 10 || h < 10) return;
+
+      const center = latLonToTile(mapLat, mapLon, mapZoom);
+      const maxTile = Math.pow(2, mapZoom);
+      const minTX = Math.floor(center.x - (w / 2) / 256) - 1;
+      const maxTX = Math.floor(center.x + (w / 2) / 256) + 1;
+      const minTY = Math.floor(center.y - (h / 2) / 256) - 1;
+      const maxTY = Math.floor(center.y + (h / 2) / 256) + 1;
+
+      const frag = document.createDocumentFragment();
+      if (navigator.onLine) {
+        for (let tx = minTX; tx <= maxTX; tx++) {
+          for (let ty = minTY; ty <= maxTY; ty++) {
+            if (ty < 0 || ty >= maxTile) continue;
+            const wrappedX = ((tx % maxTile) + maxTile) % maxTile;
+            const img = document.createElement("img");
+            img.className = "map-tile";
+            img.src = `https://tile.openstreetmap.org/${mapZoom}/${wrappedX}/${ty}.png`;
+            img.alt = "";
+            img.style.left = `${Math.round(w / 2 + (tx - center.x) * 256)}px`;
+            img.style.top = `${Math.round(h / 2 + (ty - center.y) * 256)}px`;
+            img.onerror = () => { img.style.display = "none"; };
+            frag.appendChild(img);
+          }
+        }
+      }
+      layer.innerHTML = "";
+      layer.appendChild(frag);
+
+      const carTile = latLonToTile(gpsLat, gpsLon, mapZoom);
+      marker.style.left = `${w / 2 + (carTile.x - center.x) * 256}px`;
+      marker.style.top = `${h / 2 + (carTile.y - center.y) * 256}px`;
+      document.getElementById("mapFollowBtn").classList.toggle("active", followCar);
+    }
+
+    (function bindMapDrag() {
+      const card = document.getElementById("kokpitMapCard");
+      let dragging = false, startX = 0, startY = 0, startTile = null;
+      card.addEventListener("pointerdown", e => {
+        if (e.target.closest("button")) return;
+        dragging = true; startX = e.clientX; startY = e.clientY;
+        startTile = latLonToTile(mapLat, mapLon, mapZoom);
+        card.setPointerCapture(e.pointerId);
+      });
+      card.addEventListener("pointermove", e => {
+        if (!dragging || !startTile) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) followCar = false;
+        const next = tileToLatLon(startTile.x - dx / 256, startTile.y - dy / 256, mapZoom);
+        mapLat = next.lat; mapLon = next.lon;
+        renderMiniMap();
+      });
+      const end = () => { dragging = false; };
+      card.addEventListener("pointerup", end);
+      card.addEventListener("pointercancel", end);
+    })();
+
+    /* ================= NEARBY ================= */
+    const NAV_TRIANGLE_SVG = `<svg class="poi-arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L20 20L12 16.5L4 20L12 3Z"/></svg>`;
+
+    function renderNearbyLists() {
+      document.getElementById("mosqueList").innerHTML = state.mosques.slice(0, 4).map((p, idx) => `
+        <button class="poi-row ${idx === 0 ? "top-hit" : ""}" data-kind="mosque" data-idx="${idx}" type="button">
+          <div class="poi-info"><div class="poi-name">${escapeHtml(p.name)}</div><div class="poi-meta">${escapeHtml(p.meta)}</div></div>
+          ${NAV_TRIANGLE_SVG}
+        </button>
+      `).join("");
+
+      document.getElementById("fuelList").innerHTML = state.fuels.slice(0, 4).map((p, idx) => `
+        <button class="poi-row ${idx === 0 ? "top-hit" : ""}" data-kind="fuel" data-idx="${idx}" type="button">
+          <div class="poi-info"><div class="poi-name">${escapeHtml(p.name)}</div><div class="poi-meta">${escapeHtml(p.meta)}</div></div>
+          ${NAV_TRIANGLE_SVG}
+        </button>
+      `).join("");
+
+      document.querySelectorAll(".poi-row").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = (btn.dataset.kind === "mosque" ? state.mosques : state.fuels)[Number(btn.dataset.idx)];
+          if (item) openNavigasi(item.query || item.name, item.lat ?? null, item.lon ?? null);
+        });
+      });
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function refreshNearby(kind) {
+      if (!navigator.onLine) { showToast("Tiada internet. Memaparkan senarai tersimpan."); return; }
+      const lat = hasRealGps ? gpsLat : CONFIG.defaultLat;
+      const lon = hasRealGps ? gpsLon : CONFIG.defaultLon;
+      const filter = kind === "mosque"
+        ? `node(around:6000,${lat},${lon})[amenity=place_of_worship][religion=muslim];way(around:6000,${lat},${lon})[amenity=place_of_worship][religion=muslim];`
+        : `node(around:6000,${lat},${lon})[amenity=fuel];way(around:6000,${lat},${lon})[amenity=fuel];`;
+      showToast(`Mencari ${kind === "mosque" ? "masjid" : "stesen minyak"} terdekat...`);
+      try {
+        const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(`[out:json][timeout:12];(${filter});out center tags 24;`)}`);
+        if (!res.ok) throw new Error("overpass");
+        const data = await res.json();
+        const items = (data.elements || []).map(el => {
+          const pLat = el.lat ?? el.center?.lat;
+          const pLon = el.lon ?? el.center?.lon;
+          const tags = el.tags || {};
+          const name = tags.name || tags.brand || (kind === "mosque" ? "Masjid" : "Stesen Minyak");
+          if (pLat == null || pLon == null) return null;
+          const dist = haversineKm(lat, lon, pLat, pLon);
+          const area = tags["addr:city"] || tags["addr:suburb"] || tags.operator || "";
+          return { name, meta: `${dist.toFixed(1)} km${area ? " · " + area : ""}`, query: name, lat: pLat, lon: pLon, dist };
+        }).filter(Boolean).sort((a, b) => a.dist - b.dist).slice(0, 4);
+
+        if (!items.length) throw new Error("empty");
+        if (kind === "mosque") state.mosques = items; else state.fuels = items;
+        saveState(); renderNearbyLists();
+        showToast(`Senarai ${kind === "mosque" ? "masjid" : "stesen minyak"} dikemas kini.`);
+      } catch (e) {
+        showToast("Tidak dapat mengemas kini lokasi buat masa ini.");
+      }
+    }
+
+    /* ================= RADIO PLAYER ================= */
+    const radioAudio = document.getElementById("radioAudio");
+    let isRadioPlaying = false;
+
+    function updateRadioPlayUI() {
+      document.getElementById("lyricsPlayIcon").innerHTML = isRadioPlaying
+        ? `<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>`
+        : `<path d="M8 5.5V18.5L18.5 12L8 5.5Z"/>`;
+      document.getElementById("radioBadge").textContent = isRadioPlaying ? "MAIN" : "SEDIA";
+    }
+
+    function toggleRadioPlay() {
+      const url = (state.radioUrl || "").trim();
+      if (!url) {
+        document.getElementById("radioPanel").classList.add("open");
+        document.getElementById("pickRadioBtn").classList.add("active");
+        document.getElementById("lyricsHeading").textContent = "Radio Tersuai";
+        showToast("Masukkan URL strim radio dahulu atau tekan YT Music.");
+        return;
+      }
+      if (isRadioPlaying) {
+        radioAudio.pause(); isRadioPlaying = false;
+        document.getElementById("radioStationStatus").textContent = "Dijeda";
+        updateRadioPlayUI();
+      } else {
+        radioAudio.src = url;
+        radioAudio.play().then(() => {
+          isRadioPlaying = true;
+          document.getElementById("radioStationStatus").textContent = "Sedang dimainkan";
+          updateRadioPlayUI();
+        }).catch(() => {
+          isRadioPlaying = false;
+          document.getElementById("radioStationStatus").textContent = "URL strim gagal dimainkan";
+          updateRadioPlayUI();
+          showToast("Gagal memainkan strim radio. Semak URL.");
+        });
+      }
+    }
+
+    /* ================= SEARCH & VOICE ================= */
+    let recognition = null;
+    function openSearchModal(mode, autoVoice = false) {
+      searchMode = mode;
+      const isNav = mode === "navigasi";
+      document.getElementById("searchModalTitle").textContent = isNav ? "Destinasi Navigasi" : "Carian SmartTube";
+      document.getElementById("searchInput").placeholder = isNav ? "Contoh: Putrajaya, Hospital Serdang, Rumah..." : "Taip tajuk video, lagu, atau surah...";
+      document.getElementById("submitSearchBtn").textContent = isNav ? "Buka di Navigasi" : "Buka di SmartTube";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("voiceStatus").textContent = "";
+
+      const chips = isNav ? ["Putrajaya", "Bandar Baru Bangi", "KL Sentral", "Hospital Serdang"] : ["Ceramah", "Nasyid", "Berita", "Surah Al-Kahfi"];
+      const chipWrap = document.getElementById("searchModalChips");
+      chipWrap.innerHTML = chips.map(c => `<button class="chip" data-modalq="${escapeHtml(c)}" type="button">${escapeHtml(c)}</button>`).join("");
+      chipWrap.querySelectorAll("[data-modalq]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          closeModal("searchModal");
+          isNav ? openNavigasi(btn.dataset.modalq) : openSmartTube(btn.dataset.modalq);
+        });
+      });
+
+      openModal("searchModal");
+      if (autoVoice) startVoiceSearch(true);
+    }
+
+    function submitSearchModal() {
+      const q = document.getElementById("searchInput").value.trim();
+      closeModal("searchModal");
+      searchMode === "navigasi" ? openNavigasi(q) : openSmartTube(q);
+    }
+
+    function startVoiceSearch(autoRun = false) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById("voiceStatus");
+      if (!SR) { statusEl.textContent = "Pengecaman suara tidak disokong WebView ini. Sila taip."; return; }
+      try {
+        if (recognition) recognition.stop();
+        recognition = new SR();
+        recognition.lang = "ms-MY";
+        recognition.interimResults = false;
+        statusEl.textContent = "Mendengar... sila sebut.";
+        recognition.onresult = e => {
+          const text = e.results[0][0].transcript || "";
+          document.getElementById("searchInput").value = text;
+          statusEl.textContent = `Dikesan: "${text}"`;
+          if (autoRun && text.trim()) {
+            closeModal("searchModal");
+            searchMode === "navigasi" ? openNavigasi(text) : openSmartTube(text);
+          }
+        };
+        recognition.onerror = () => { statusEl.textContent = "Gagal mendengar. Taip secara manual."; };
+        recognition.start();
+      } catch (e) { statusEl.textContent = "Mikrofon tidak dapat diakses."; }
+    }
+
+    /* ================= MODAL HELPERS ================= */
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function populateSettingsForm() {
+      document.getElementById("locInput").value = state.location;
+      document.getElementById("homeAddrInput").value = state.homeAddress || "";
+      document.getElementById("uiScaleSelect").value = state.uiScaleMode || "auto";
+      document.getElementById("stPkgInput").value = state.smartTubePkg;
+      document.getElementById("ytmPkgInput").value = state.ytMusicPkg;
+      document.getElementById("setelPkgInput").value = state.setelPkg;
+      PRAYER_ORDER.forEach(p => { document.getElementById(`t${p}`).value = state.prayers[p]; });
+    }
+
+    function handleHeadHome() {
+      const addr = (state.homeAddress || "").trim();
+      if (!addr) {
+        showToast("Tetapkan alamat rumah dahulu di Tetapan (ikon Kereta).");
+        populateSettingsForm();
+        openModal("settingsModal");
+        return;
+      }
+      openNavigasi(addr);
+    }
+
+    /* ================= EVENTS ================= */
+    document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.close)));
+    document.querySelectorAll(".modal-backdrop").forEach(bd => bd.addEventListener("click", e => { if (e.target === bd) bd.classList.remove("open"); }));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open")); });
+
+    document.getElementById("navHomeBtn").addEventListener("click", () => setActiveTab("home"));
+    document.getElementById("navVideoBtn").addEventListener("click", () => setActiveTab("video"));
+    document.getElementById("navLyricsBtn").addEventListener("click", () => setActiveTab("lyrics"));
+    document.getElementById("navNearbyBtn").addEventListener("click", () => setActiveTab("nearby"));
+    document.getElementById("sideMicBtn").addEventListener("click", () => openSearchModal(activeTab === "nearby" ? "navigasi" : "smarttube", true));
+
+    document.getElementById("mediaOpenBtn").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("btnSmartTubeBadge").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("stOpenAppBtn").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("stQuickTabBtn").addEventListener("click", () => setActiveTab("video"));
+    document.getElementById("btnPlay").addEventListener("click", () => sendMediaAction("mediaPlayPause"));
+    document.getElementById("btnPrev").addEventListener("click", () => sendMediaAction("mediaPrev"));
+    document.getElementById("btnNext").addEventListener("click", () => sendMediaAction("mediaNext"));
+    document.getElementById("btnSearchMain").addEventListener("click", () => openSearchModal("smarttube", true));
+    document.getElementById("weatherBlock").addEventListener("click", () => refreshWeather(true));
+    document.getElementById("speedCard").addEventListener("click", toggleDemoSpeed);
+
+    document.getElementById("vidBackBtn").addEventListener("click", () => setActiveTab("home"));
+    document.getElementById("vidHomeBtn").addEventListener("click", () => setActiveTab("home"));
+    document.getElementById("vidHubBtn").addEventListener("click", () => {
+      document.getElementById("videoEmbedFrame").classList.remove("open");
+      document.getElementById("stHubContent").style.display = "flex";
+    });
+    document.getElementById("vidLaunchStBtn").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("vidExternalArrowBtn").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("vidHubOpenBtn").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("vidWebBtn").addEventListener("click", () => window.open(CONFIG.smartTubeUrl, "_blank", "noopener"));
+    document.getElementById("vidMicBtn").addEventListener("click", () => openSearchModal("smarttube", true));
+    document.getElementById("vidHubSearchBtn").addEventListener("click", () => openSearchModal("smarttube", false));
+    document.getElementById("vidPlayLastBtn").addEventListener("click", () => openSmartTube(state.lastQuery || ""));
+    document.getElementById("vidQueueBtn").addEventListener("click", () => { populateSettingsForm(); openModal("settingsModal"); });
+    document.querySelectorAll("[data-stchip]").forEach(btn => btn.addEventListener("click", () => openSmartTube(btn.dataset.stchip)));
+
+    const toggleRadioDrawer = () => {
+      const panel = document.getElementById("radioPanel");
+      const open = panel.classList.toggle("open");
+      document.getElementById("pickRadioBtn").classList.toggle("active", open);
+      document.getElementById("radioUrlInput").value = state.radioUrl || "";
+      document.getElementById("lyricsHeading").textContent = open ? "Radio Tersuai" : "Pick music or radio";
+    };
+    document.getElementById("pickRadioBtn").addEventListener("click", toggleRadioDrawer);
+    document.getElementById("lyricsNoteBtn").addEventListener("click", toggleRadioDrawer);
+    document.getElementById("lyricsQueueBtn").addEventListener("click", toggleRadioDrawer);
+    document.getElementById("closeRadioPanelBtn").addEventListener("click", () => {
+      document.getElementById("radioPanel").classList.remove("open");
+      document.getElementById("pickRadioBtn").classList.remove("active");
+      document.getElementById("lyricsHeading").textContent = "Pick music or radio";
+    });
+    document.getElementById("savePlayRadioBtn").addEventListener("click", () => {
+      state.radioUrl = document.getElementById("radioUrlInput").value.trim();
+      saveState(); isRadioPlaying = false; toggleRadioPlay();
+    });
+    document.getElementById("pickYtMusicBtn").addEventListener("click", () => openYtMusic());
+    document.getElementById("lyricsPlayBtn").addEventListener("click", toggleRadioPlay);
+
+    document.getElementById("refreshMosqueBtn").addEventListener("click", () => refreshNearby("mosque"));
+    document.getElementById("refreshFuelBtn").addEventListener("click", () => refreshNearby("fuel"));
+    document.getElementById("setelLaunchBtn").addEventListener("click", () => openSetel());
+
+    document.getElementById("navWhereBtn").addEventListener("click", () => openSearchModal("navigasi", true));
+    document.getElementById("navSearchTextBtn").addEventListener("click", () => openSearchModal("navigasi", false));
+    document.getElementById("navHeadHomeBtn").addEventListener("click", handleHeadHome);
+    document.getElementById("navHomeQuickBtn").addEventListener("click", handleHeadHome);
+    document.getElementById("navLaunchAppBtn").addEventListener("click", () => openNavigasi(""));
+    document.getElementById("mapSendPhoneBtn").addEventListener("click", () => openNavigasi("", mapLat, mapLon));
+
+    document.getElementById("mapZoomInBtn").addEventListener("click", () => { mapZoom = Math.min(18, mapZoom + 1); renderMiniMap(); });
+    document.getElementById("mapZoomOutBtn").addEventListener("click", () => { mapZoom = Math.max(10, mapZoom - 1); renderMiniMap(); });
+    document.getElementById("mapFollowBtn").addEventListener("click", () => { followCar = true; mapLat = gpsLat; mapLon = gpsLon; renderMiniMap(); });
+    document.getElementById("mapCompassBtn").addEventListener("click", () => { followCar = true; mapLat = gpsLat; mapLon = gpsLon; renderMiniMap(); showToast("Peta diselaraskan ke utara."); });
+    document.getElementById("mapExpandBtn").addEventListener("click", () => {
+      mapFullscreen = !mapFullscreen;
+      document.getElementById("workspace").classList.toggle("map-fullscreen", mapFullscreen);
+      requestAnimationFrame(() => renderMiniMap());
+    });
+
+    document.getElementById("voiceTriggerBtn").addEventListener("click", () => startVoiceSearch(false));
+    document.getElementById("submitSearchBtn").addEventListener("click", submitSearchModal);
+    document.getElementById("searchInput").addEventListener("keydown", e => { if (e.key === "Enter") submitSearchModal(); });
+
+    const openSettings = () => { populateSettingsForm(); openModal("settingsModal"); };
+    document.getElementById("sideCarBtn").addEventListener("click", openSettings);
+    document.getElementById("btnMoreApps").addEventListener("click", openSettings);
+    document.getElementById("openLocationBtn").addEventListener("click", openSettings);
+    document.getElementById("modalOpenStBtn").addEventListener("click", () => openSmartTube(""));
+    document.getElementById("modalOpenNavBtn").addEventListener("click", () => openNavigasi(""));
+    document.getElementById("modalOpenYtmBtn").addEventListener("click", () => openYtMusic());
+    document.getElementById("modalOpenSetelBtn").addEventListener("click", () => openSetel());
+    document.getElementById("toggleDemoSpeedBtn").addEventListener("click", toggleDemoSpeed);
+    document.getElementById("uiScaleSelect").addEventListener("change", (e) => {
+      state.uiScaleMode = e.target.value;
+      applyAutoFit();
+    });
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      state.location = document.getElementById("locInput").value.trim() || DEFAULTS.location;
+      state.homeAddress = document.getElementById("homeAddrInput").value.trim();
+      state.uiScaleMode = document.getElementById("uiScaleSelect").value || "auto";
+      state.smartTubePkg = document.getElementById("stPkgInput").value.trim() || DEFAULTS.smartTubePkg;
+      state.ytMusicPkg = document.getElementById("ytmPkgInput").value.trim() || DEFAULTS.ytMusicPkg;
+      state.setelPkg = document.getElementById("setelPkgInput").value.trim() || DEFAULTS.setelPkg;
+      PRAYER_ORDER.forEach(p => { state.prayers[p] = document.getElementById(`t${p}`).value || DEFAULTS.prayers[p]; });
+      saveState();
+      applyAutoFit();
+      updateClockAndPrayers();
+      updateSmartTubeUI();
+      closeModal("settingsModal");
+      showToast("Tetapan disimpan.");
+    });
+
+    document.getElementById("resetSettingsBtn").addEventListener("click", () => {
+      state = JSON.parse(JSON.stringify(DEFAULTS));
+      saveState();
+      populateSettingsForm();
+      applyAutoFit();
+      updateClockAndPrayers();
+      updateSmartTubeUI();
+      renderWeather();
+      renderNearbyLists();
+      showToast("Tetapan dikembalikan ke asal.");
+    });
+
+    /* Hook status Android Auto dari MainActivity.kt */
+    window.onAndroidAutoStatus = function (connected) {
+      if (connected) {
+        applyAutoFit();
+        showToast("Android Auto bersambung (USB / Wireless).");
+      }
+    };
+
+    /* ================= BOOT ================= */
+    applyAutoFit();
+    tryLockLandscapeOrientation();
+    buildGaugeTicks();
+    updateSmartTubeUI();
+    renderWeather();
+    renderNearbyLists();
+    updateClockAndPrayers();
+    setInterval(updateClockAndPrayers, 1000);
+    initGPS();
+    refreshWeather(false);
+    setInterval(() => refreshWeather(false), 30 * 60 * 1000);
+  </script>
+</body>
+</html>
